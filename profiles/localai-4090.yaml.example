@@ -1,0 +1,48 @@
+# Endpoint profile: 2x RTX 4090 48GB (modded) — Qwen3.8-Flash-Next
+# Truth about what an endpoint ACTUALLY serves (INV-1). Captured from
+# talos-ops-prod localai manifests; verify against the live endpoint at
+# profile adoption and at every model swap (INV-4: hardware truth changes
+# under you).
+#
+# Copy to profiles/<name>.yaml, fill values, reference from run config.
+# Every field here becomes REQUIRED provenance on result rows.
+
+profile: qfn-flash-next-4090x2
+hw_class: "nvidia-rtx4090-48gb-x2"   # frontier grouping key (RT-3)
+
+model:
+  org: wtdcode
+  name: Qwen3.8-Flash-Next
+  variant: AWQ-W4A16
+  revision: null          # model revision hash if the source exposes one
+  tokenizer: unknown      # record what the server reports, else "unknown"
+
+engine:
+  name: vllm
+  version: "0.27.1"       # digest-pinned image tag in talos-ops-prod
+  quant: awq              # W4A16 group-128 experts + BF16 PLE
+  kv_dtype: auto          # confirm from server args
+  tp: 2
+  pp: 1
+  served_context: 262144
+  speculative: mtp:x3
+  notes: >
+    W4A16 group-128 is TP2-legal for this model; the 165GB PLE-table
+    variant OOMs a 128GiB host (see qfn-vllm post-mortem in talos-ops-prod).
+
+endpoint:
+  base_url: http://192.168.5.x:8000/v1
+  class: lan-direct       # lan-direct | localhost | relay | remote-api
+  relay: false
+
+hardware:
+  source: manual          # auto-detect where aibench runs collocated
+  gpus:
+    - {vendor: nvidia, name: "RTX 4090 48GB (modded)", vram_gb: 48, count: 2}
+  cpu: {model: "EPYC 7315", physical_cores: 16, threads: 32}
+  ram_gb: 128
+
+sampling:
+  temperature: 0          # platform default for comparability (RT-2)
+  top_p: 1
+  mode: pinned            # pinned | server-default (explicit, INV-10)
