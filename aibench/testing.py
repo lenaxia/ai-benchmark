@@ -20,7 +20,7 @@ from aibench.types import ChatResponse, Message, ToolCall, ToolSchema, Usage
 @dataclass
 class Step:
     text: str = ""
-    tool_calls: list[dict[str, str]] = field(default_factory=list)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
     # {"name": ..., "arguments": <json-str-or-dict>}
     usage: dict[str, Any] | None = None
     error: str | None = None
@@ -30,6 +30,9 @@ class Step:
     # concurrently-running loops (parent vs worker sessions). Match steps fire
     # once; non-match steps fire FIFO.
     match: str | None = None
+    # Infra backoff hint carried on the response (loop.py extends the run's
+    # deadline by this amount so infra waits never consume scenario budget).
+    retry_wait_s: float = 0.0
 
 
 class ScriptedProvider(Provider):
@@ -61,7 +64,15 @@ class ScriptedProvider(Provider):
         temperature: float | None = None,
         extra_body: dict[str, Any] | None = None,
     ) -> ChatResponse:
-        self.calls.append({"messages": messages, "tools": tools, "n": self._n})
+        self.calls.append(
+            {
+                "messages": messages,
+                "tools": tools,
+                "temperature": temperature,
+                "extra_body": extra_body,
+                "n": self._n,
+            }
+        )
         idx = self._n
         self._n += 1
         last_content = str(messages[-1].get("content")) if messages else ""
@@ -88,6 +99,7 @@ class ScriptedProvider(Provider):
             usage=usage,
             timing=tracker.snapshot(),
             error=step.error,
+            retry_wait_s=step.retry_wait_s,
             completion_tokens_observed=max(1, len(step.text.split())),
             prompt_tokens_estimated=sum(len(str(m.get("content") or "").split()) for m in messages),
         )

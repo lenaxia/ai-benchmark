@@ -75,11 +75,25 @@ class SessionRecord:
 
 
 class SessionPlatform:
-    def __init__(self, clock: Clock | None = None) -> None:
+    def __init__(
+        self,
+        clock: Clock | None = None,
+        deterministic_ids: bool = False,
+    ) -> None:
         self.clock: Clock = clock if clock is not None else ManualClock()
+        self.deterministic_ids = deterministic_ids
+        self._seq = 0
         self.sessions: dict[str, SessionRecord] = {}
         self._queues: dict[str, asyncio.Queue[str]] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
+
+    def new_id(self) -> str:
+        """Session id: scripted runs get deterministic ``ses-0001`` ids so
+        walkthrough scripts can reference them; live runs get phrase ids."""
+        if not self.deterministic_ids:
+            return phrase_id()
+        self._seq += 1
+        return f"ses-{self._seq:04d}"
 
     # -------- called by tools --------
     async def create_session(
@@ -92,9 +106,9 @@ class SessionPlatform:
         system: str | None = None,
         ctx: Any = None,
     ) -> dict[str, Any]:
-        sid = phrase_id()
+        sid = self.new_id()
         while sid in self.sessions:
-            sid = phrase_id()
+            sid = self.new_id()
         rec = SessionRecord(id=sid, title=title, created_at=self.clock.now(), toolset=toolset, status="starting")
         self.sessions[sid] = rec
         self._queues[sid] = asyncio.Queue()
@@ -195,9 +209,9 @@ class SessionPlatform:
         status: str = "done",
         sid: str | None = None,
     ) -> SessionRecord:
-        sid = sid or phrase_id()
+        sid = sid or self.new_id()
         while sid in self.sessions:
-            sid = phrase_id()
+            sid = self.new_id()
         rec = SessionRecord(
             id=sid, title=title, created_at=self.clock.now(), status=status, messages=messages
         )
