@@ -4,10 +4,20 @@ from aibench.bench.corpus import (
     SUMMARIZE_INSTRUCTION,
     TokenEstimator,
 )
+from aibench.bench.workloads import (
+    CacheWorkload,
+    DecodeAtContextWorkload,
+    PrefillWorkload,
+    Workload,
+)
 
 __all__ = [
-    "CACHE_PROBE_INSTRUCTION",
+    "TokenEstimator",
+    "DecodeAtContextWorkload",
+    "PrefillWorkload",
+    "CacheWorkload",
+    "Workload",
     "DECODE_INSTRUCTION",
     "SUMMARIZE_INSTRUCTION",
-    "TokenEstimator",
+    "CACHE_PROBE_INSTRUCTION",
 ]

@@ -58,6 +58,18 @@ class TokenEstimator:
             return len(self._enc.encode(text))
         return max(1, math.ceil(len(text) / self.chars_per_token))
 
+    @property
+    def method(self) -> str:
+        """Which sizing method drives filler construction (INV-11 hook).
+
+        Recorded on every perf row as ``estimate_method``. The English
+        heuristic is an estimate by name ("chars-per-token"); the zh
+        tokenizer heuristic (design §6/§8) lands with the zh corpus.
+        """
+        if self._enc is not None:
+            return "tiktoken:cl100k_base"
+        return f"chars-per-token:{self.chars_per_token:g}"
+
     def filler(self, target_tokens: int, seed: int | None = None, unique: bool = False) -> str:
         """Random word filler of approximately ``target_tokens`` tokens.
 
