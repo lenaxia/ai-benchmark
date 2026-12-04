@@ -46,6 +46,9 @@ ignore = ["SIM108", "B008"]
 # S105/S106: redaction tests MUST use literal secret-shaped strings as
 # fixtures — asserting secrets never persist is the point (INV-17/R34).
 "tests/**" = ["S101", "S105", "S106"]
+# S106: scripted walkthroughs pass MOCK board claim tokens (clm-0001) —
+# deterministic test scaffolding, never credentials.
+"aibench/scenarios/walkthroughs.py" = ["S106"]
 
 [tool.mypy]
 python_version = "3.11"
