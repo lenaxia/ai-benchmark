@@ -178,3 +178,39 @@ None.
 - `worklogs/NNNN_2026-12-04_scenarios-port-evidence.md` (renamed)
 - `worklogs/NNNN_2026-12-04_worlds-port-evidence.md` (renamed)
 - `worklogs/NNNN_2026-12-04_cli-port-ci.md` (this file)
+
+## Corrections (review bounce round 1, 2026-12-04 — reviewer rich-piano-stencils)
+
+Claim-vs-record: the round-1 review found two minors and one major against
+the in_review snapshot. Fixes, all in the working tree, none retroactively
+rewritten above:
+
+1. **major — README quickstart claim vs smoke.yaml (criterion 4).** The
+   quickstart said the scripted provider "replays the
+   `plain-bugfix-median` PASS walkthrough" while the shown smoke.yaml
+   carried no `script_steps` — the run would actually grade FAIL. The
+   claim outran the config. Fixed honestly in the other direction: the
+   quickstart now states the empty-script smoke grades **FAIL by design**
+   (it verifies machinery + provenance, not capability), the yaml shows
+   `script_steps: []` explicitly, and a pointer names
+   `tests/test_cli.py::scripted_config` as the PASS-walkthrough recipe
+   (with the perf-leg filler note). Added an expectation line under the
+   results-tree paragraph (`passed: false`, clean `non_comparable`).
+2. **minor — duplicate helper definitions in tests/test_cli.py.** A stale
+   second `_write_config`/`_only_run_dir`/`_read_jsonl` block (the
+   `**{"perf": True, **kw}` variant) shadowed the canonical set at import
+   time. Deleted the stale block; one definition of each helper remains.
+3. **minor — perf leg consuming walkthrough FIFO step 0.** With perf
+   enabled, decode's provider calls (warmup + repeats per level) silently
+   consumed the first walkthrough steps, so the agentic loop replayed a
+   truncated script (still PASS, because the consumed red-first
+   investigation call is not grader-gated for this scenario). Fixed rather
+   than merely documented: `scripted_config` now prepends exactly
+   `perf_call_count(perf_cfg)` filler steps (mirrors decode/prefill
+   `warmup + repeats x levels` and cache `warmup + 2*repeats + 1`),
+   `warmup: 1` is pinned in the test config, the docstring explains the
+   FIFO mechanism, and the e2e asserts canonical replay via
+   `cost.turns == len(pass_steps)` so the skew cannot regress.
+
+Post-fix gates: pytest 16/16 (test_cli.py), full suite green, ruff clean,
+mypy strict clean; README smoke re-run verbatim.

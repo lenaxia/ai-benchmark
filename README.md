@@ -64,8 +64,15 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-Offline smoke run — no endpoint needed, the registered `scripted` provider
-replays the `plain-bugfix-median` PASS walkthrough (R28):
+Offline smoke run — no endpoint needed (R28). The registered `scripted`
+provider answers every turn from `provider.script_steps`; with the list
+empty (as here) it plays a bare end-of-turn, so the scenario grades
+**FAIL by design** — the smoke verifies the full machinery (config → run
+→ versioned results tree → report), not model capability. To replay a
+scenario's born-red PASS walkthrough instead, attach its steps to
+`provider.script_steps` (exact shape: `tests/test_cli.py::scripted_config`,
+which also prepends filler steps for the perf leg so the walkthrough is
+not consumed by perf calls):
 
 ```bash
 cat > /tmp/smoke.yaml <<'EOF'
@@ -75,6 +82,7 @@ provider:
   base_url: "http://127.0.0.1:9/v1"   # never contacted
   model: scripted-model
   api_key: "${MY_KEY_ENVVAR}"          # ${ENV} expansion; scrubbed on persist
+  script_steps: []                     # empty = scripted end-of-turn (FAIL expected)
 hardware: {capture: false}
 perf: {enabled: false}
 agentic:
@@ -91,7 +99,10 @@ aibench report results/smoke-*/         # version-safe report.md rebuild
 `results/<run_name>-<ts>/` gets the full versioned tree: `manifest.json`,
 `perf.jsonl`, `agentic.jsonl`, `transcripts/`, `trace-events/`,
 `world-final/`, `summary.json`, `seeds.json`, `report.md` (design §3;
-`frontier.json` lands with the scoring milestone).
+`frontier.json` lands with the scoring milestone). In this smoke the
+`agentic.jsonl` row shows `passed: false` (empty script) with clean
+`non_comparable` flags — a healthy run of a failed attempt, exactly what
+the provenance model is for.
 
 ### CLI
 

@@ -29,8 +29,26 @@ WALKTHROUGH_SCENARIO = "plain-bugfix-median"
 
 def scripted_config(run_name: str, output_dir: Path, *, scenario: str = WALKTHROUGH_SCENARIO,
                     perf: bool = True) -> dict[str, Any]:
-    """A run config that replays the scenario's born-red PASS walkthrough."""
+    """A run config that replays the scenario's born-red PASS walkthrough.
+
+    The perf and agentic suites share ONE provider, so when perf is enabled
+    its provider calls would silently consume walkthrough steps from the
+    ScriptedProvider's FIFO (ScriptedProvider pops one step per chat call).
+    ``scripted_config`` therefore prepends exactly ``perf_call_count(perf)``
+    filler steps for the perf leg, so the agentic loop replays the
+    walkthrough canonically (steps 0..N, nothing skewed).
+    """
     steps = [dataclasses.asdict(s) for s in get_walkthrough(scenario).pass_steps]
+    perf_cfg: dict[str, Any] = {
+        "enabled": perf,
+        "repeats": 1,
+        "warmup": 1,  # pinned: perf_call_count() must match the runtime value
+        "decode": {"enabled": perf, "context_levels": [64], "output_tokens": 8},
+        "prefill": {"enabled": False},
+        "cache": {"enabled": False},
+    }
+    for _ in range(perf_call_count(perf_cfg) if perf else 0):
+        steps.insert(0, {"text": "(perf-leg filler call)"})
     return {
         "run_name": run_name,
         "provider": {
@@ -41,13 +59,7 @@ def scripted_config(run_name: str, output_dir: Path, *, scenario: str = WALKTHRO
             "script_steps": steps,
         },
         "hardware": {"capture": False},
-        "perf": {
-            "enabled": perf,
-            "repeats": 1,
-            "decode": {"enabled": perf, "context_levels": [64], "output_tokens": 8},
-            "prefill": {"enabled": False},
-            "cache": {"enabled": False},
-        },
+        "perf": perf_cfg,
         "agentic": {
             "enabled": True,
             "scenarios": [scenario],
@@ -56,6 +68,25 @@ def scripted_config(run_name: str, output_dir: Path, *, scenario: str = WALKTHRO
         },
         "output_dir": str(output_dir),
     }
+
+
+def perf_call_count(perf: dict[str, Any]) -> int:
+    """Provider calls the perf suite will make — must mirror the workloads'
+    ``run(provider, repeats, warmup)`` call counts exactly:
+
+    - decode/prefill: ``warmup + repeats x levels`` (warmup at the first
+      level only);
+    - cache: ``(warmup + repeats)`` misses + 1 hit/warmup reference +
+      ``repeats`` hits.
+    """
+    calls = 0
+    if perf["decode"]["enabled"]:
+        calls += perf["warmup"] + perf["repeats"] * len(perf["decode"]["context_levels"])
+    if perf["prefill"]["enabled"]:
+        calls += perf["warmup"] + perf["repeats"] * len(perf["prefill"]["prompt_levels"])
+    if perf["cache"]["enabled"]:
+        calls += perf["cache"]["warmup"] + 2 * perf["cache"]["repeats"] + 1
+    return calls
 
 
 def _write_config(tmp_path: Path, name: str = "e2e-smoke", **kw: Any) -> Path:
@@ -149,7 +180,9 @@ def test_offline_scripted_run_end_to_end_full_tree(tmp_path: Path, capsys: Any) 
     assert row["instance_seed"] == 20261204  # the born-red walkthrough seed
     assert row["seed"] is None  # no per-request sampling seed (INV-10)
     assert row["trace_hash"]
-    assert row["cost"]["turns"] >= 1
+    # canonical walkthrough replay: perf consumed its filler steps, the loop
+    # saw exactly the PASS script (turns == steps) — no FIFO skew
+    assert row["cost"]["turns"] == len(get_walkthrough(WALKTHROUGH_SCENARIO).pass_steps)
     assert row["non_comparable"] == []
     assert "quarantined" not in row
 
@@ -174,24 +207,6 @@ def test_offline_scripted_run_end_to_end_full_tree(tmp_path: Path, capsys: Any) 
     transcript_dir = d / "transcripts" / "a1"
     assert (transcript_dir / "transcript.json").is_file()
     assert json.loads((transcript_dir / "scrub-report.json").read_text())["attempt"] == "a1"
-
-
-def _write_config(tmp_path: Path, name: str = "e2e-smoke", **kw: Any) -> Path:
-    cfg_path = tmp_path / f"{name}.yaml"
-    cfg_path.write_text(
-        yaml.safe_dump(scripted_config(name, tmp_path / "results", **{"perf": True, **kw}))
-    )
-    return cfg_path
-
-
-def _only_run_dir(tmp_path: Path) -> Path:
-    run_dirs = list((tmp_path / "results").iterdir())
-    assert len(run_dirs) == 1
-    return run_dirs[0]
-
-
-def _read_jsonl(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
 def test_run_unknown_scenario_fails_cleanly(tmp_path: Path, capsys: Any) -> None:
