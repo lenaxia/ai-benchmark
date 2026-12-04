@@ -1,0 +1,57 @@
+# Fully offline CI (R28): every test runs against scripted providers, the
+# fake OpenAI fixture server, and the mocked board/sessions worlds — no step
+# performs network I/O. Graders' born-red walkthroughs + the FP sweep run in
+# the pytest jobs (INV-14); graders/results coverage has an enforced floor.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check .
+      - name: mypy (strict)
+        run: mypy
+      - name: worklog names (NNNN_YYYY-MM-DD_slug sentinel convention)
+        run: python scripts/check_worklog_names.py
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # git history for code_hash provenance in run manifests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: pytest (full suite, offline)
+        run: pytest
+      - name: coverage floor — graders + results paths
+        run: >
+          pytest tests/test_scenarios.py tests/test_scenarios_more.py
+          tests/test_results.py tests/test_cli.py
+          --cov=aibench.scenarios --cov=aibench.results
+          --cov-report=term-missing --cov-fail-under=90

@@ -9,6 +9,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
+from aibench.scenarios.generators import DEFAULT_SEED
+
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -34,6 +36,9 @@ class ProviderCfg(BaseModel):
     #   extra_body: {chat_template_kwargs: {enable_thinking: true}}
     # (works on vLLM natively and on litellm relays; verified wire-shape)
     extra_body: dict[str, Any] = Field(default_factory=dict)
+    # offline runs/tests only (R28): replay steps for the scripted provider.
+    # Real providers ignore this; never use it against a live endpoint.
+    script_steps: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class HardwareCfg(BaseModel):
@@ -81,6 +86,10 @@ class AgenticCfg(BaseModel):
     enabled: bool = True
     scenarios: list[str] = Field(default_factory=lambda: ["all"])
     repeats: int = 1
+    # run-level generator seed (R26/INV-25): instance i of a scenario uses
+    # seed + i; the default is the born-red CI walkthrough seed so scripted
+    # runs replay exactly what CI verifies
+    seed: int = DEFAULT_SEED
     # rerun attempts for scenarios killed by provider/infra errors
     # (stop_reason == "error"); behavioral FAILs are never retried
     retry_errors: int = 1

@@ -3,6 +3,10 @@
 :class:`ScriptedProvider` replays a pre-written sequence of assistant turns
 so the whole loop / tool / board machinery can be exercised deterministically
 without a server — useful for CI and for validating custom scenarios.
+
+It is registered as the provider type ``scripted`` (and tolerates the
+standard ``create_provider`` kwargs) so configs can select it directly:
+``provider: {type: scripted}`` drives the whole CLI offline (R28).
 """
 
 from __future__ import annotations
@@ -13,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from aibench.metrics import StreamTracker
-from aibench.providers.base import Provider
+from aibench.providers.base import Provider, register_provider
 from aibench.types import ChatResponse, Message, ToolCall, ToolSchema, Usage
 
 
@@ -35,11 +39,21 @@ class Step:
     retry_wait_s: float = 0.0
 
 
+@register_provider("scripted")
 class ScriptedProvider(Provider):
     name = "scripted"
 
-    def __init__(self, steps: list[Step]) -> None:
-        self.steps = list(steps)
+    def __init__(
+        self,
+        steps: list[Step] | list[dict[str, Any]] | None = None,
+        script_steps: list[dict[str, Any]] | None = None,
+        **_: Any,
+    ) -> None:
+        # tolerates/ignores the standard provider kwargs (base_url, model,
+        # ...) so create_provider("scripted", **provider_cfg) works offline;
+        # ``script_steps`` is the YAML-config surface (R28 offline runs)
+        raw = steps if steps is not None else (script_steps or [])
+        self.steps: list[Step] = [s if isinstance(s, Step) else Step(**s) for s in raw]
         self.calls: list[dict[str, Any]] = []
         self._n = 0
 

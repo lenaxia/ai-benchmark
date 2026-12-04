@@ -4,9 +4,13 @@ A benchmarking platform for LLMs as they ship: comparable agentic-coding
 results on real hardware, with full provenance, a principled speed-vs-accuracy
 presentation, and a scenario library mined from real engineering history.
 
-**Status: design phase.** Docs before code. The design has been through an
-adversarial red-team round; implementation follows the porting plan in
-`docs/02-DESIGN.md` §11.
+**Status: implementation under way** — docs red-teamed, then ported per the
+plan in `docs/02-DESIGN.md` §11. Landed: core types/metrics/providers,
+worlds (repo-sandbox, board, sessions), the inproc harness loop, 15
+scenarios with born-red walkthroughs + FP sweep, perf workloads, schema-v1
+results writers (two-tier scrubbing), and the `aibench` CLI. Pending:
+scoring/frontier (P5), external harness adapters (P6), multilingual axis
+(P7), home/data/ops worlds (P8/P9).
 
 | doc | contents |
 |---|---|
@@ -50,6 +54,112 @@ Current target fleet: EPYC 7315 / 128 GB DDR4 host; serving nodes 2× RTX
 llama.cpp-family endpoints. Any OpenAI-compatible endpoint (local or remote)
 works; remote endpoints use manual hardware/engine profiles
 (`profiles/`).
+
+## Quickstart
+
+Python ≥ 3.11.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+Offline smoke run — no endpoint needed, the registered `scripted` provider
+replays the `plain-bugfix-median` PASS walkthrough (R28):
+
+```bash
+cat > /tmp/smoke.yaml <<'EOF'
+run_name: smoke
+provider:
+  type: scripted
+  base_url: "http://127.0.0.1:9/v1"   # never contacted
+  model: scripted-model
+  api_key: "${MY_KEY_ENVVAR}"          # ${ENV} expansion; scrubbed on persist
+hardware: {capture: false}
+perf: {enabled: false}
+agentic:
+  enabled: true
+  scenarios: [plain-bugfix-median]
+  repeats: 1
+EOF
+
+aibench validate /tmp/smoke.yaml        # config/schema sanity (R27)
+aibench run /tmp/smoke.yaml --output-dir results
+aibench report results/smoke-*/         # version-safe report.md rebuild
+```
+
+`results/<run_name>-<ts>/` gets the full versioned tree: `manifest.json`,
+`perf.jsonl`, `agentic.jsonl`, `transcripts/`, `trace-events/`,
+`world-final/`, `summary.json`, `seeds.json`, `report.md` (design §3;
+`frontier.json` lands with the scoring milestone).
+
+### CLI
+
+| command | purpose |
+|---|---|
+| `aibench hardware [--json] [--manual FILE]` | detect GPU/CPU/RAM; `--manual` YAML overrides for remote endpoints |
+| `aibench scenarios [--json]` | list the 15 ported scenarios (8 plain, 7 board) |
+| `aibench validate CONFIG.yaml` | config/schema sanity: provider, scenario selection, weight policy, perf ranges. Toolchain-pin checks come later (R31) |
+| `aibench run CONFIG.yaml [--only perf\|agentic\|all] [--scenario NAME]... [--repeat N] [--output-dir DIR]` | run a suite: provider → suite → worlds → schema-v1 results writers |
+| `aibench report RESULTS_DIR [DIR ...]` | rebuild `report.md`; refuses mixed `schema_version`/suite versions (INV-2) |
+
+### Run config keys
+
+```yaml
+run_name: smoke          # results dir prefix
+notes: ""                # free text, echoed into the manifest
+provider:                # OpenAI-compatible endpoint; type: scripted for offline
+  type: openai           #   openai | scripted
+  base_url: http://localhost:8000/v1
+  model: default
+  api_key: "${OPENAI_API_KEY}"   # ${ENV} expansion; redacted on persistence
+  timeout_s: 300.0
+  max_retries: 3
+  extra_headers: {}
+  stream_options: true
+  request_delay_s: 0.0
+  extra_body: {}                 # merged verbatim into every request body
+  script_steps: []               # scripted provider only (offline tests/CI)
+hardware:
+  capture: true
+  manual: null           # {cpu, ram_gb, gpus, notes} overrides
+perf:
+  enabled: true
+  repeats: 3
+  warmup: 1
+  concurrency: 1         # R32: timing rows at concurrency 1 per endpoint
+  temperature: null
+  chars_per_token: 4.0
+  decode:  {enabled: true, context_levels: [512, 2048, 8192, 32768], output_tokens: 256}
+  prefill: {enabled: true, prompt_levels: [1024, 8192, 32768, 131072], max_tokens: 32}
+  cache:   {enabled: true, prefix_tokens: 4096, repeats: 5, warmup: 1}
+agentic:
+  enabled: true
+  scenarios: [all]       # or explicit names from `aibench scenarios`
+  repeats: 1             # instance i uses seed + i (R26)
+  seed: 20261204         # run-level generator seed (born-red CI seed default)
+  retry_errors: 1        # provider-error retries only; FAILs never retry
+  retry_delay_s: 60.0
+  subtask: {max_depth: 1, max_turns: 12}
+output_dir: results
+```
+
+## Development
+
+```bash
+ruff check .                          # lint (bandit-style S rules ON)
+mypy                                  # strict, aibench/ only
+pytest                                # full offline suite
+python scripts/check_worklog_names.py # worklog naming convention
+```
+
+`.github/workflows/ci.yml` runs exactly these, fully offline (scripted
+providers + fixtures only, R28), with a 90% coverage floor on the graders
+(`aibench/scenarios`) and results (`aibench/results`) paths.
+
+Worklogs follow the sentinel naming convention (`NNNN_YYYY-MM-DD_slug.md`,
+`NNNN` literal — the bot assigns numbers post-merge): see
+`worklogs/README.md`.
 
 ## License
 
