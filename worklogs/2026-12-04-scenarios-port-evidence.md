@@ -90,3 +90,35 @@ pytest tests/                                                  # 162 passed
 mypy                                                           # Success: no issues found in 45 source files
 ruff check aibench/ tests/                                     # All checks passed!
 ```
+
+## Post-restart independent verification (append-only correction/addition)
+
+Context: a pod restart killed the original claimant mid-edit; the manager
+salvage note (written against the ~18:22 worktree) reported SyntaxErrors in
+perturb.py/tests and 6 ruff findings in walkthroughs.py. Those findings were
+STALE by the time of re-claim: the repairs had landed in the worktree
+(19:28–20:15 mtimes) and were committed locally as `fbfa064 feat(scenarios):
+port scenario engine, 15 scenarios, born-red walkthroughs + FP sweep (P2c)`
+— ahead of origin/main by exactly 1 commit, nothing pushed (per charter).
+
+Fresh claimant re-verified every criterion from a clean shell
+(2026-12-04, pallid-factory-remembers):
+
+```
+py_compile over aibench/scenarios/*.py + tests/test_scenarios*.py  # all OK
+pytest -q tests/test_scenarios.py tests/test_scenarios_more.py     # 54 passed in 21.06s
+pytest tests/                                                      # 162 passed in 39.08s
+ruff check aibench/scenarios/ tests/test_scenarios*.py             # All checks passed!
+ruff check .                                                       # All checks passed!
+mypy --strict aibench/scenarios/                                   # no issues in 8 source files
+mypy --strict aibench/                                             # no issues in 45 source files
+```
+
+Registry/coverage probes: `ALL_SCENARIOS` = 15 (8 plain C1–C7 + delegate
+lane, 7 board B1–B7) matching the prototype name-set exactly;
+`all_walkthroughs()` = 15 registered pairs with non-empty `fail_flips` ⊆
+declared check names; `PERTURBATION_CLASSES` = (permuted_order,
+extra_benign_calls, alternate_implementation) — 3 classes ≥ RT2-F10's K
+floor; every scenario passes `validate_weight_policy()` (critical ≥50%
+weight floor) with budget/wall critical and refusal checks
+negative+critical.
