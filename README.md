@@ -4,13 +4,13 @@ A benchmarking platform for LLMs as they ship: comparable agentic-coding
 results on real hardware, with full provenance, a principled speed-vs-accuracy
 presentation, and a scenario library mined from real engineering history.
 
-**Status: implementation under way** — docs red-teamed, then ported per the
-plan in `docs/02-DESIGN.md` §11. Landed: core types/metrics/providers,
-worlds (repo-sandbox, board, sessions), the inproc harness loop, 15
-scenarios with born-red walkthroughs + FP sweep, perf workloads, schema-v1
-results writers (two-tier scrubbing), and the `aibench` CLI. Pending:
-scoring/frontier (P5), external harness adapters (P6), multilingual axis
-(P7), home/data/ops worlds (P8/P9).
+**Status: v0.1 core implemented (P1–P4 port complete)** — docs red-teamed,
+then ported per the plan in `docs/02-DESIGN.md` §11. Landed: core
+types/metrics/providers, worlds (repo-sandbox, board, sessions), the inproc
+harness loop, 15 scenarios with born-red walkthroughs + FP sweep, perf
+workloads, schema-v1 results writers (two-tier scrubbing), and the `aibench`
+CLI. Pending: scoring/frontier (P5), external harness adapters (P6),
+multilingual axis (P7), home/data/ops worlds (P8/P9).
 
 | doc | contents |
 |---|---|
