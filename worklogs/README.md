@@ -54,6 +54,7 @@ names.
 | (pending bot assignment) | 2026-12-04 | harness-trace-review-evidence |
 | (pending bot assignment) | 2026-12-04 | results-review-evidence |
 | (pending bot assignment) | 2026-12-04 | cli-port-ci |
+| (pending bot assignment) | 2026-12-04 | cli-review-verdict-evidence |
 
 `scripts/check_worklog_names.py` (wired into CI) enforces the naming rule
 above against this directory. `README.md` is the directory index, not a
