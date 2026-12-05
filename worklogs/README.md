@@ -55,6 +55,13 @@ names.
 | (pending bot assignment) | 2026-12-04 | results-review-evidence |
 | (pending bot assignment) | 2026-12-04 | cli-port-ci |
 | (pending bot assignment) | 2026-12-04 | cli-review-verdict-evidence |
+| (pending bot assignment) | 2026-12-05 | harness-adapter-conformance |
+| (pending bot assignment) | 2026-12-05 | harness-adapter-review-evidence |
+| (pending bot assignment) | 2026-12-05 | data-world-determinism |
+| (pending bot assignment) | 2026-12-05 | scoring-claim-ladder-frontier |
+| (pending bot assignment) | 2026-12-05 | pi-adapter-headless-json |
+| (pending bot assignment) | 2026-12-05 | multilingual-axis-zh |
+| (pending bot assignment) | 2026-12-04 | v02-scoring-multilingual-adapters-families |
 
 `scripts/check_worklog_names.py` (wired into CI) enforces the naming rule
 above against this directory. `README.md` is the directory index, not a

@@ -4,13 +4,18 @@ A benchmarking platform for LLMs as they ship: comparable agentic-coding
 results on real hardware, with full provenance, a principled speed-vs-accuracy
 presentation, and a scenario library mined from real engineering history.
 
-**Status: v0.1 core implemented (P1–P4 port complete)** — docs red-teamed,
-then ported per the plan in `docs/02-DESIGN.md` §11. Landed: core
-types/metrics/providers, worlds (repo-sandbox, board, sessions), the inproc
-harness loop, 15 scenarios with born-red walkthroughs + FP sweep, perf
-workloads, schema-v1 results writers (two-tier scrubbing), and the `aibench`
-CLI. Pending: scoring/frontier (P5), external harness adapters (P6),
-multilingual axis (P7), home/data/ops worlds (P8/P9).
+**Status: v0.2 core complete (P1–P9)** — docs red-teamed, then ported per
+the plan in `docs/02-DESIGN.md` §11. Landed: core types/metrics/providers,
+worlds (repo-sandbox, board, sessions, home, data), the inproc harness loop
+plus opencode/pi/aider adapters (offline shim conformance — live validation
+is owner-side per `docs/TEST_PLAN.md`), 39 scenarios across coding / board /
+multilingual / assistant / data families with born-red walkthroughs + FP
+sweep + INV-14 enumeration pin, CJK-aware perf workloads, the scoring layer
+(weights / efficiency / claims / aggregates / frontier), suite manifests
+(core/standard/extended/ops), schema-v1 results writers (two-tier
+scrubbing), and the `aibench` CLI. Remaining: live endpoint/harness runs
+(TEST_PLAN §9), the 25 not-yet-ported catalog scenarios (incl. the ops
+simulator), flagship mutation-verification for C10/C11/C14/B8/B9.
 
 | doc | contents |
 |---|---|
