@@ -144,8 +144,15 @@ None.
 - `aibench/harness/adapters/inproc.py` (new)
 - `aibench/harness/adapters/fake.py` (new)
 - `aibench/scenarios/base.py` (requires/requires_tools fields)
-- `aibench/scenarios/plain_scenarios.py` (tags on C1/C3/C4/C7/C8/C9)
-- `aibench/scenarios/board_scenarios.py` (tags + tool pins on B1/B3/B4/B5/B6/B7)
+- `aibench/scenarios/plain_scenarios.py` (tags on C1 `plain-bugfix-median`,
+  C2 `plain-feature-ledger`, C4-deflake `plain-deflake-order`, C4-delegate
+  `plain-delegate-router`, C7 `plain-pr-nevermerge`)
+- `aibench/scenarios/board_scenarios.py` (requires tags on B2
+  `board-reviewer-done`, B5 `board-session-orchestrate`, B7 `board-fanout`;
+  requires_tools pins on B4 `board-lease-recovery` (`board_read`), B5
+  (`session_create`/`session_read`), B6 `board-clock-skew-heartbeat`
+  (`get_datetime`), B7 (`session_create`/`board_claim`); B1/B3 untagged —
+  their graders read only final board state)
 - `aibench/testing.py` (`consume_next`)
 - `tests/test_adapters_base.py`, `tests/test_adapters_conformance.py`,
   `tests/test_adapters_eligibility.py` (new)
