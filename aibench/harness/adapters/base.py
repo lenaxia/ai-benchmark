@@ -511,16 +511,20 @@ def run_subprocess_attempt(
     harness_name: str = "",
     harness_version: str = "0",
     charter_arg: str | None = None,
+    env_extra: dict[str, str] | None = None,
 ) -> SubprocessAttempt:
     """Run one headless subprocess harness attempt under the kill contract.
 
     The charter is written to ``mount.attempt_dir/charter.txt`` and piped in
     via **stdin** (``charter_arg`` may carry a flag name like ``--message-file``
     pointing at that file — never the charter text itself). The process runs
-    in its own session/group under :func:`isolated_env`; on wall-clock
-    expiry the group gets SIGTERM → ``grace_s`` → SIGKILL and the world is
-    reconciled BEFORE anything is graded. Unrecoverable reconciliations
-    render ``budget-kill-unrecoverable`` (INV-9 exclusion).
+    in its own session/group under :func:`isolated_env`; ``env_extra`` layers
+    adapter-specific isolation pins on top (e.g. attempt-scoped XDG dirs —
+    a host-set ``XDG_DATA_HOME`` must never redirect harness state outside
+    the attempt, RT2-S9/R33). On wall-clock expiry the group gets SIGTERM →
+    ``grace_s`` → SIGKILL and the world is reconciled BEFORE anything is
+    graded. Unrecoverable reconciliations render
+    ``budget-kill-unrecoverable`` (INV-9 exclusion).
     """
     charter_path = charter.write_handoff_file(mount.attempt_dir / "charter.txt")
     invocation = list(argv)
@@ -530,6 +534,8 @@ def run_subprocess_attempt(
     stderr_path = mount.attempt_dir / "stderr.log"
 
     env = isolated_env(mount.attempt_dir)
+    if env_extra:
+        env.update(env_extra)
     t0 = time.monotonic()
     with charter_path.open("rb") as stdin_fh, stdout_path.open("wb") as out_fh, stderr_path.open(
         "wb"

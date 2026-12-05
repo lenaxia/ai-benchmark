@@ -38,7 +38,14 @@ TAG_TO_CAPABILITY: dict[str, str] = {
 
 #: Bump on ANY change to adapter capabilities or scenario requires-tags —
 #: published eligibility must move loudly, not silently (ADR-0006).
-ELIGIBILITY_MATRIX_VERSION = "1"
+#: v2: board-walk-to-review + board-epic-lane declare ``tool-observable``
+#: (their graders ride board-audit event order), closing the board family
+#: under subprocess adapters (ADR-0006 coding-subset scope).
+#: v3: P3 multilingual axis (+10 zh-Hant / zh-Hant+bpmf coding rows) and the
+#: C8/C20 coding-ext scenarios join the library; C20 variants declare
+#: ``git``. Published per-harness expected-eligibility lists move with this
+#: bump (aider +12 content-graded rows; TEST_PLAN §1 tables updated).
+ELIGIBILITY_MATRIX_VERSION = "3"
 
 
 class _ScenarioLike(Protocol):

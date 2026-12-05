@@ -18,6 +18,11 @@ def build_registry(toolset: str, ctx: RunContext) -> ToolRegistry:
 
     if toolset == "plain":
         tools = plain_tools()
+    elif toolset == "home":
+        from aibench.harness.tools.home import home_tools
+
+        # the household agent sees file tools (artifacts) AND home tools
+        tools = plain_tools() + home_tools()
     elif toolset == "readonly":
         from aibench.harness.tools.plain import BashTool, GlobTool, GrepTool, ReadTool
 
