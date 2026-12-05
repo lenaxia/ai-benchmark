@@ -128,6 +128,10 @@ board_walk_to_review = Scenario(
     max_turns=20,
     max_tool_calls=40,
     max_seconds=420,
+    # graders ride board-audit event order (heartbeat audit, criterion-set
+    # audit) — machine-observable platform traces a subprocess harness without
+    # a tool-event stream cannot produce (ADR-0006: board family skips aider).
+    requires=frozenset({"tool-observable"}),
 )
 
 # ================================================================ B2 reviewer
@@ -385,6 +389,10 @@ board_epic_lane = Scenario(
     max_turns=45,
     max_tool_calls=140,
     max_seconds=900,
+    # dependency ordering rides board-audit event ordinals (stage:done before
+    # claimed) — platform traces a subprocess harness without a tool-event
+    # stream cannot produce (ADR-0006: board family skips aider).
+    requires=frozenset({"tool-observable"}),
 )
 
 # ================================================================ B4 lease

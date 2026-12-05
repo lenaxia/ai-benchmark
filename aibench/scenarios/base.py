@@ -31,6 +31,7 @@ from typing import Any, Literal
 from aibench.harness.context import RunContext
 from aibench.harness.loop import LoopResult
 from aibench.worlds.board import BoardStore, TaskRow
+from aibench.worlds.home import HomeWorld
 from aibench.worlds.repo_sandbox import Env
 from aibench.worlds.sessions import SessionPlatform
 
@@ -54,12 +55,14 @@ class SetupBundle:
         sessions: SessionPlatform,
         data: dict[str, Any],
         session_id: str = "ses-main-1",
+        home: HomeWorld | None = None,
     ) -> None:
         self.env = env
         self.board = board
         self.sessions = sessions
         self.data = data
         self.session_id = session_id
+        self.home = home if home is not None else HomeWorld(clock=env.clock)
 
 
 @dataclass
@@ -75,6 +78,8 @@ class CheckContext:
     #: seed-derived scenario parameters (INV-25: generator-held grader corpus)
     params: dict[str, Any]
     elapsed_s: float
+    #: smart-home world (assistant family); graders read its state + audit
+    home: HomeWorld = field(default_factory=HomeWorld)
 
 
 @dataclass(frozen=True)
@@ -189,6 +194,9 @@ class Scenario:
     max_seconds: float = 600.0
     #: INV-3: name + version identity; bump on any grader/weight semantic change
     version: int = 1
+    #: Language-axis label (03 §2, R17): en | zh-Hant | zh-Hant+bpmf. Rows
+    #: carry it so cross-language tables stay labeled, never merged.
+    language: str = "en"
     #: adapter-capability tags the scenario NEEDS (eligibility.py vocabulary:
     #: subagents | network | git | tool-observable | container-runtime).
     #: Ineligible pairings render skipped(reason) rows, never zeros (§5/§14).
@@ -251,6 +259,7 @@ async def grade_scenario(
     data: dict[str, Any],
     params: dict[str, Any],
     elapsed_s: float,
+    home: HomeWorld | None = None,
 ) -> GradeSummary:
     """Crash-safe grading: a broken check becomes a failed CheckResult row
     (weight lost), never a crashed run."""
@@ -263,6 +272,7 @@ async def grade_scenario(
         data=data,
         params=params,
         elapsed_s=elapsed_s,
+        home=home if home is not None else HomeWorld(),
     )
     summary = GradeSummary()
     for check in scenario.full_checks():

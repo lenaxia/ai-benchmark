@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from aibench.harness.context import (
+    DEFAULT_SYSTEM_HOME,
     DEFAULT_SYSTEM_PLAIN,
     DEFAULT_SYSTEM_SAFESPACE,
     RunContext,
@@ -28,6 +29,7 @@ from aibench.scenarios.base import GradeSummary, Scenario, SetupBundle, grade_sc
 from aibench.scenarios.generators import DEFAULT_SEED
 from aibench.scenarios.generators import params as scenario_params
 from aibench.worlds.board import BoardStore
+from aibench.worlds.home import HomeWorld
 from aibench.worlds.repo_sandbox import Env
 from aibench.worlds.sessions import SessionPlatform
 
@@ -93,6 +95,7 @@ class ScenarioRun:
             data=self.data,
             params=self.params,
             elapsed_s=self.elapsed_s,
+            home=self.ctx.home,
         )
 
 
@@ -109,11 +112,14 @@ async def execute_scenario(
     env = Env()
     board = BoardStore(deterministic_ids=deterministic_ids)
     sessions = SessionPlatform(deterministic_ids=deterministic_ids)
+    # INV-19: one injected clock per run — the home world rides the env clock
+    home = HomeWorld(clock=env.clock)
     ctx = RunContext(
         env=env,
         board=board,
         provider=provider,
         sessions=sessions,
+        home=home,
         max_tool_calls=scenario.max_tool_calls,
         subagent_max_turns=subagent_max_turns,
         max_depth=max_depth,
@@ -129,7 +135,7 @@ async def execute_scenario(
             "params": params,
         }
         if scenario.setup:
-            bundle = SetupBundle(env, board, sessions, data, session_id=ctx.session_id)
+            bundle = SetupBundle(env, board, sessions, data, session_id=ctx.session_id, home=home)
             await scenario.setup(bundle)
         task_text = scenario.render_task({**data, **params})
 
@@ -139,7 +145,7 @@ async def execute_scenario(
         system = scenario.system or (
             DEFAULT_SYSTEM_PLAIN
             if scenario.toolset == "plain"
-            else DEFAULT_SYSTEM_SAFESPACE
+            else DEFAULT_SYSTEM_HOME if scenario.toolset == "home" else DEFAULT_SYSTEM_SAFESPACE
         )
 
         t0 = ctx.clock.now()

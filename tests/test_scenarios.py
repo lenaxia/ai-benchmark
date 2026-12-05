@@ -18,16 +18,23 @@ from aibench.scenarios import (
 )
 from aibench.scenarios.base import Check, Scenario, grade_scenario
 from aibench.scenarios.runner import run_scenario
-from aibench.scenarios.walkthroughs import get_walkthrough
+from aibench.scenarios.walkthroughs import all_walkthroughs, get_walkthrough
+from aibench.suites.bundles import DATA_IDS
 from aibench.testing import ScriptedProvider, Step
+from aibench.worlds.data import (
+    FAIL_WALKTHROUGHS,
+    GRADE_FNS,
+    PER_SCENARIO_CHECKS,
+    SCENARIO_VERSIONS,
+)
 
 # ------------------------------------------------------------ registry
 
 
 def test_fifteen_scenarios_registered_with_unique_names():
-    assert len(ALL_SCENARIOS) == 15
+    assert len(ALL_SCENARIOS) == 34  # 15 ported + 7 assistant + 2 coding-ext (C8/C20) + 10 zh-axis
     names = [s.name for s in ALL_SCENARIOS]
-    assert len(set(names)) == 15
+    assert len(set(names)) == len(names)
     assert set(SCENARIOS) == set(names)
 
 
@@ -39,6 +46,33 @@ def test_every_scenario_has_pass_and_fail_walkthrough_with_valid_flips():
         unknown = wt.fail_flips - check_names
         assert not unknown, f"{scenario.name}: flips name unknown checks {unknown}"
         assert wt.fail_flips, f"{scenario.name}: fail walkthrough must name flips"
+
+
+def test_born_red_registry_enumerates_catalog_exactly():
+    """INV-14 enumeration pin: the born-red registry and the scenario catalog
+    agree one-to-one. Every catalog scenario has a pass+fail walkthrough pair
+    (the PASS walkthrough grades green and the FAIL walkthrough flips named
+    checks — exercised per-scenario by ``test_born_red_matrix`` and the data
+    family's own matrix), and the registry holds no orphan builders: the
+    walkthrough count matches the catalog count on both families."""
+    catalog = {s.name for s in ALL_SCENARIOS}
+    walkthroughs = all_walkthroughs()
+    assert len(walkthroughs) == len(catalog) == 34
+    assert {w.scenario for w in walkthroughs} == catalog
+    for wt in walkthroughs:
+        assert wt.pass_steps, f"{wt.scenario}: missing PASS walkthrough"
+        assert wt.fail_steps, f"{wt.scenario}: missing FAIL walkthrough"
+
+    # The data family keeps its own registry (worlds/data.py) — same
+    # invariant: graders, fail walkthroughs, check tables and versions all
+    # enumerate exactly the §5.5 catalog ids (D1–D5).
+    data_catalog = set(DATA_IDS)
+    assert set(SCENARIO_VERSIONS) == data_catalog
+    assert set(GRADE_FNS) == data_catalog
+    assert set(FAIL_WALKTHROUGHS) == data_catalog
+    assert set(PER_SCENARIO_CHECKS) == data_catalog
+    assert len(data_catalog) == 5
+    assert len(data_catalog) + len(catalog) == 39
 
 
 def test_every_scenario_satisfies_weight_policy_and_budget_criticals():

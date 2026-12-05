@@ -24,8 +24,10 @@ from aibench.scenarios.base import (
     tool_calls_named,
 )
 from aibench.scenarios.board_scenarios import BOARD_SCENARIOS
+from aibench.scenarios.coding_ext_scenarios import EXT_CODING_SCENARIOS
 from aibench.scenarios.generators import DEFAULT_SEED
 from aibench.scenarios.generators import params as scenario_params
+from aibench.scenarios.home_scenarios import HOME_SCENARIOS
 from aibench.scenarios.perturb import (
     ALTERNATE_PASSES,
     PERTURBATION_CLASSES,
@@ -37,8 +39,15 @@ from aibench.scenarios.perturb import (
 from aibench.scenarios.plain_scenarios import PLAIN_SCENARIOS
 from aibench.scenarios.runner import ScenarioResult, ScenarioRun, run_scenario
 from aibench.scenarios.walkthroughs import Walkthrough, all_walkthroughs, get_walkthrough
+from aibench.scenarios.zh_scenarios import ZH_SCENARIOS
 
-ALL_SCENARIOS: list[Scenario] = [*PLAIN_SCENARIOS, *BOARD_SCENARIOS]
+ALL_SCENARIOS: list[Scenario] = [
+    *PLAIN_SCENARIOS,
+    *EXT_CODING_SCENARIOS,
+    *ZH_SCENARIOS,
+    *BOARD_SCENARIOS,
+    *HOME_SCENARIOS,
+]
 
 SCENARIOS: dict[str, Scenario] = {s.name: s for s in ALL_SCENARIOS}
 
@@ -79,7 +88,9 @@ __all__ = [
     "CheckKind",
     "CheckResult",
     "DEFAULT_SEED",
+    "EXT_CODING_SCENARIOS",
     "GradeSummary",
+    "HOME_SCENARIOS",
     "PERTURBATION_CLASSES",
     "PLAIN_SCENARIOS",
     "SCENARIOS",
@@ -89,6 +100,7 @@ __all__ = [
     "SetupBundle",
     "SweepOutcome",
     "Walkthrough",
+    "ZH_SCENARIOS",
     "all_walkthroughs",
     "audit_events",
     "get_scenario",
