@@ -81,6 +81,28 @@ def decode_tps_gross(timing: Timing, output_tokens: int | None) -> float | None:
     return output_tokens / (timing.total_ms / 1000.0)
 
 
+def decode_cps(timing: Timing, output_chars: int | None) -> float | None:
+    """Decode throughput in CHARACTERS per second (zh rows, INV-11 dual axis).
+
+    CJK output is 1-2 tokens per char, so tok/s alone is not comparable
+    across scripts; every zh row carries chars/s alongside tok/s. Same
+    inter-token window as :func:`decode_tps` so prefill cost is excluded.
+    """
+    if not output_chars or output_chars < 2 or not timing.first_token or not timing.last_token:
+        return None
+    decode_s = timing.last_token - timing.first_token
+    if decode_s <= 0:
+        return None
+    return (output_chars - 1) / decode_s
+
+
+def decode_cps_gross(timing: Timing, output_chars: int | None) -> float | None:
+    """Gross chars/s: output characters / full request wall time."""
+    if not output_chars or not timing.total_ms:
+        return None
+    return output_chars / (timing.total_ms / 1000.0)
+
+
 def is_burst_stream(timing: Timing, min_chunks: int = 20, max_mean_itl_ms: float = 2.0) -> bool:
     """Detect relay/proxy burst delivery: many chunks arriving nearly
     simultaneously make inter-token timing meaningless for decode speed."""

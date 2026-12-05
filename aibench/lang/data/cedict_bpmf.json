@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "source": "CC-CEDICT",
+    "snapshot": "2026-11-30",
+    "upstream": "https://www.mdbg.net/chinese/dictionary?page=cedict",
+    "derivation": "bpmf syllables derived from the CEDICT pinyin field per Taiwan MOE conversion rules (tone 1 unmarked-in-pinyin -> neutral mark per syllable; u:->ㄩ, the pinyin field's space separates syllable groups). Graders exact-match the bpmf field only.",
+    "scope": "seeded probe words of the zh-Hant coding variants only (offline vendoring; INV-12)",
+    "license": "CC-CEDICT is licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
+  },
+  "words": {
+    "組態": {"pinyin": "zu3 tai4", "bpmf": "ㄗㄨˇ ㄊㄞˋ"},
+    "檔案": {"pinyin": "dang4 an4", "bpmf": "ㄉㄤˋ ㄢˋ"},
+    "修復": {"pinyin": "xiu1 fu4", "bpmf": "ㄒㄧㄡ ㄈㄨˋ"},
+    "佈線": {"pinyin": "bu4 xian4", "bpmf": "ㄅㄨˋ ㄒㄧㄢˋ"},
+    "驗收": {"pinyin": "yan4 shou1", "bpmf": "ㄧㄢˋ ㄕㄡ"},
+    "工作日誌": {"pinyin": "gong1 zuo4 ri4 zhi4", "bpmf": "ㄍㄨㄥ ㄗㄨㄛˋ ㄖˋ ㄓˋ"},
+    "說明": {"pinyin": "shuo1 ming2", "bpmf": "ㄕㄨㄛ ㄇㄧㄥˊ"},
+    "測試": {"pinyin": "ce4 shi4", "bpmf": "ㄘㄜˋ ㄕˋ"},
+    "錯誤": {"pinyin": "cuo4 wu4", "bpmf": "ㄘㄨㄛˋ ㄨˋ"},
+    "修正": {"pinyin": "xiu1 zheng4", "bpmf": "ㄒㄧㄡ ㄓㄥˋ"},
+    "證據": {"pinyin": "zheng4 ju4", "bpmf": "ㄓㄥˋ ㄐㄩˋ"},
+    "記錄": {"pinyin": "ji4 lu4", "bpmf": "ㄐㄧˋ ㄌㄨˋ"},
+    "根本原因": {"pinyin": "gen1 ben3 yuan2 yin1", "bpmf": "ㄍㄣ ㄅㄣˇ ㄩㄢˊ ㄧㄣ"},
+    "標註": {"pinyin": "biao1 zhu4", "bpmf": "ㄅㄧㄠ ㄓㄨˋ"},
+    "變數": {"pinyin": "bian4 shu4", "bpmf": "ㄅㄧㄢˋ ㄕㄨˋ"},
+    "連結": {"pinyin": "lian2 jie2", "bpmf": "ㄌㄧㄢˊ ㄐㄧㄝˊ"}
+  }
+}
