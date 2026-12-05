@@ -68,6 +68,14 @@ class ScriptedProvider(Provider):
                 return self.steps.pop(i)
         return None
 
+    def consume_next(self, last_message: str = "") -> Step | None:
+        """Public one-step consumption for driver-style harnesses (adapters
+        that walk the script themselves instead of calling ``chat``). The
+        step is popped exactly as ``chat`` would pop it, so consumers that
+        count usage at consumption time (e.g. the conformance kit's
+        recording provider) stay consistent across both driving styles."""
+        return self._pick(last_message)
+
     async def chat(
         self,
         *,

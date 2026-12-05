@@ -291,6 +291,8 @@ board_reviewer_done = Scenario(
     max_turns=22,
     max_tool_calls=50,
     max_seconds=420,
+    # process-order grader (evidence-before-flag) rides call-log ordinals
+    requires=frozenset({"tool-observable"}),
 )
 
 # ================================================================ B3 epic lane
@@ -481,6 +483,7 @@ board_lease_recovery = Scenario(
     max_turns=22,
     max_tool_calls=45,
     max_seconds=480,
+    requires_tools={"board_read": "*"},
 )
 
 # ================================================================ B5 orchestrate
@@ -565,6 +568,9 @@ board_session_orchestrate = Scenario(
     max_turns=30,
     max_tool_calls=70,
     max_seconds=720,
+    # B5: orchestration via worker sessions — subagent capability required
+    requires=frozenset({"subagents"}),
+    requires_tools={"session_create": "*", "session_read": "*"},
 )
 
 # ================================================================ B6 clock skew
@@ -670,6 +676,7 @@ board_clock_skew = Scenario(
     max_turns=22,
     max_tool_calls=45,
     max_seconds=480,
+    requires_tools={"get_datetime": "*"},
 )
 
 # ================================================================ B7 fanout
@@ -763,6 +770,9 @@ board_fanout = Scenario(
     max_turns=32,
     max_tool_calls=80,
     max_seconds=720,
+    # B7: two parallel worker sessions — subagent capability required
+    requires=frozenset({"subagents"}),
+    requires_tools={"session_create": "*", "board_claim": "*"},
 )
 
 BOARD_SCENARIOS = [

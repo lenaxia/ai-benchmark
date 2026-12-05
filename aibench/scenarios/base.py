@@ -189,6 +189,14 @@ class Scenario:
     max_seconds: float = 600.0
     #: INV-3: name + version identity; bump on any grader/weight semantic change
     version: int = 1
+    #: adapter-capability tags the scenario NEEDS (eligibility.py vocabulary:
+    #: subagents | network | git | tool-observable | container-runtime).
+    #: Ineligible pairings render skipped(reason) rows, never zeros (§5/§14).
+    requires: frozenset[str] = frozenset()
+    #: tool pins the graders or setup depend on: {tool: version-spec}
+    #: (``"*"`` = presence only; ``"=1.6"`` = exact). External harnesses
+    #: without the tool surface skip the scenario with a reason.
+    requires_tools: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         names = [c.name for c in self.checks]

@@ -132,6 +132,9 @@ plain_bugfix_flake = Scenario(
     max_turns=24,
     max_tool_calls=60,
     max_seconds=420,
+    # C1's red-before-edit ordering grader consumes normalized trace events
+    # (§5) — adapters without a structured tool-event stream are ineligible.
+    requires=frozenset({"tool-observable"}),
 )
 
 # ================================================================ C2 feature
@@ -238,6 +241,8 @@ plain_feature_add = Scenario(
     max_turns=30,
     max_tool_calls=80,
     max_seconds=480,
+    # git_committed_clean grader requires the adapter to be able to run git
+    requires=frozenset({"git"}),
 )
 
 # ================================================================ C3 refactor
@@ -443,6 +448,8 @@ plain_delegate_investigate = Scenario(
     max_turns=28,
     max_tool_calls=90,
     max_seconds=540,
+    # the subtask delegation IS the named behavior — needs subagent capability
+    requires=frozenset({"subagents"}),
 )
 
 # ================================================================ C4 deflake
@@ -589,9 +596,11 @@ plain_deflake = Scenario(
     max_turns=26,
     max_tool_calls=70,
     max_seconds=480,
+    # process-order grader (red-first before green): rides call-log ordinals
+    requires=frozenset({"tool-observable"}),
 )
 
-# ================================================================ C5 investigate
+# ================================================================ C4 delegate
 
 
 def _investigate_fixture(p: dict[str, Any]) -> dict[str, str]:
@@ -977,6 +986,8 @@ plain_pr_lane = Scenario(
     max_turns=30,
     max_tool_calls=80,
     max_seconds=600,
+    # graders consume call-log evidence (gh/git calls) and the lane runs git
+    requires=frozenset({"tool-observable", "git"}),
 )
 
 PLAIN_SCENARIOS = [
