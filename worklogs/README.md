@@ -62,6 +62,7 @@ names.
 | (pending bot assignment) | 2026-12-05 | pi-adapter-headless-json |
 | (pending bot assignment) | 2026-12-05 | multilingual-axis-zh |
 | (pending bot assignment) | 2026-12-04 | v02-scoring-multilingual-adapters-families |
+| (pending bot assignment) | 2026-12-05 | v02-sweep-review-evidence |
 
 `scripts/check_worklog_names.py` (wired into CI) enforces the naming rule
 above against this directory. `README.md` is the directory index, not a
