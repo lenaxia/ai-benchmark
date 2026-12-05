@@ -59,6 +59,20 @@ def scripted_config(run_name: str, output_dir: Path, *, scenario: str = WALKTHRO
             "script_steps": steps,
         },
         "hardware": {"capture": False},
+        # INV-2a key provenance: declared engine/hw_class make the run's
+        # rows cell-eligible (a run without them is non-comparable, INV-2a)
+        "hw_class": "cpu-test",
+        "endpoint_class": "local",
+        "suite": "core",
+        "engine": {
+            "name": "scripted-engine",
+            "version": "0.0.0",
+            "quant": "none",
+            "kv_dtype": "f16",
+            "tp": 1,
+            "pp": 1,
+            "served_context": 8192,
+        },
         "perf": perf_cfg,
         "agentic": {
             "enabled": True,
@@ -116,8 +130,9 @@ def _run_scripted(tmp_path: Path, name: str) -> Path:
 # ----------------------------------------------------------- scenarios (R27)
 
 
-def test_scenarios_lists_all_15_ported_scenarios(capsys: Any) -> None:
-    assert len(ALL_SCENARIOS) == 15
+def test_scenarios_lists_the_full_library(capsys: Any) -> None:
+    # 15 ported (8 plain + 7 board) + 7 assistant (home world, A1a/A1b/A2–A6)
+    assert len(ALL_SCENARIOS) == 34  # 15 ported + 7 assistant + 2 coding-ext + 10 zh-axis
     rc = main(["scenarios"])
     assert rc == 0
     out = capsys.readouterr().out
@@ -127,13 +142,13 @@ def test_scenarios_lists_all_15_ported_scenarios(capsys: Any) -> None:
     assert "toolset" in out  # the table header
 
 
-def test_scenarios_json_lists_all_15(capsys: Any) -> None:
+def test_scenarios_json_lists_the_full_library(capsys: Any) -> None:
     rc = main(["scenarios", "--json"])
     assert rc == 0
     rows = json.loads(capsys.readouterr().out)
-    assert len(rows) == 15
+    assert len(rows) == 34
     assert {r["name"] for r in rows} == {s.name for s in ALL_SCENARIOS}
-    assert {r["toolset"] for r in rows} == {"plain", "safespace"}
+    assert {r["toolset"] for r in rows} == {"plain", "safespace", "home"}
 
 
 # --------------------------------------------------- offline scripted e2e run
@@ -165,6 +180,13 @@ def test_offline_scripted_run_end_to_end_full_tree(tmp_path: Path, capsys: Any) 
     # R29: the expanded api_key never persists
     assert manifest["config_echo"]["provider"]["api_key"] == "***redacted***"
     assert manifest["suite"]["scenario_versions"] == {WALKTHROUGH_SCENARIO: 1}
+    # P9: the pinned suite stamps its version/epoch/mock pins on the manifest
+    assert manifest["suite"]["name"] == "core"
+    assert manifest["suite"]["version"] == 1
+    assert manifest["suite"]["instance_epoch"] == 1
+    assert manifest["suite"]["mock_version"] == "llmsafespaces-mock-1"
+    assert manifest["hardware"]["hw_class"] == "cpu-test"
+    assert manifest["endpoint"]["class"] == "local"
     assert manifest["harness"]["name"] == "inproc"
     assert manifest["finished_at"]
 
@@ -185,6 +207,14 @@ def test_offline_scripted_run_end_to_end_full_tree(tmp_path: Path, capsys: Any) 
     assert row["cost"]["turns"] == len(get_walkthrough(WALKTHROUGH_SCENARIO).pass_steps)
     assert row["non_comparable"] == []
     assert "quarantined" not in row
+    # P9: INV-2a join fields — the writer owns the enumerated comparison tuple
+    key = row["comparison_key"]
+    assert key["suite_version"] == 1 and key["instance_epoch"] == 1
+    assert key["hw_class"] == "cpu-test" and key["endpoint_class"] == "local"
+    assert key["engine_quant"] == "none" and key["mock_version"] == "llmsafespaces-mock-1"
+    assert row["bundle"] == "scripted-model"  # the frontier competitor label
+    assert row["scenario_set"] == "core"
+    assert row["family"] == "coding"
 
     perf_rows = _read_jsonl(d / "perf.jsonl")
     assert perf_rows and perf_rows[0]["workload"] == "decode"
@@ -203,6 +233,13 @@ def test_offline_scripted_run_end_to_end_full_tree(tmp_path: Path, capsys: Any) 
     assert "# aibench report" in report
     assert "## Agentic" in report and WALKTHROUGH_SCENARIO in report
     assert "## Performance" in report
+    # P9: scoring-integrated report sections + formula headers
+    assert "## Scoring formulas" in report
+    assert "## Family aggregates" in report
+    assert "## Harness comparison" in report
+    assert "## Frontier (per hw_class)" in report
+    assert "hw_class `cpu-test`" in report
+    assert "| model-alpha |" in report or "| scripted-model |" in report  # bundle renders
 
     transcript_dir = d / "transcripts" / "a1"
     assert (transcript_dir / "transcript.json").is_file()
@@ -351,3 +388,48 @@ def test_worklog_names_reject_nonconforming_name(tmp_path: Path) -> None:
     )
     assert proc.returncode == 1
     assert "2026-12-04-old-style-name.md" in proc.stderr
+
+
+# ------------------------------------------------- suite manifests (P9)
+
+
+def test_validate_suite_ok_all_four() -> None:
+    """§4 arithmetic + control band + canaries + pins validate on all four."""
+    for name in ("core", "standard", "extended", "ops"):
+        assert main(["validate", "--suite", name]) == 0
+
+
+def test_validate_suite_strict_registry_flags_unported(capsys: Any) -> None:
+    rc = main(["validate", "--suite", "core", "--strict-registry"])
+    assert rc == 1
+    assert "unported" in capsys.readouterr().err
+
+
+def test_validate_unknown_suite_fails(capsys: Any) -> None:
+    assert main(["validate", "--suite", "nope"]) == 1
+    assert "unknown suite" in capsys.readouterr().err
+
+
+def test_validate_no_target_fails() -> None:
+    assert main(["validate"]) == 1
+
+
+def test_validate_config_with_suite_fences_selection(tmp_path: Path, capsys: Any) -> None:
+    """A config-referenced suite fences scenario selection (P9)."""
+    cfg = scripted_config("suite-fence", tmp_path / "results")
+    cfg["agentic"]["scenarios"] = ["asst-message-triage"]  # exists, but not in core
+    cfg["suite"] = "core"
+    path = tmp_path / "suite-fence.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    rc = main(["validate", str(path)])
+    assert rc == 1
+    assert "outside suite core" in capsys.readouterr().err
+
+
+def test_validate_config_with_suite_and_member_scenario_ok(tmp_path: Path) -> None:
+    cfg = scripted_config("suite-ok", tmp_path / "results")
+    cfg["agentic"]["scenarios"] = [WALKTHROUGH_SCENARIO]  # core member
+    cfg["suite"] = "core"
+    path = tmp_path / "suite-ok.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    assert main(["validate", str(path)]) == 0

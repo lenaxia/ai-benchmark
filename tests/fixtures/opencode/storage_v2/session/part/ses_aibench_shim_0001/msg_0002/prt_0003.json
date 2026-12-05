@@ -1,0 +1,14 @@
+{
+  "id": "prt_0003",
+  "messageID": "msg_0002",
+  "sessionID": "ses_aibench_shim_0001",
+  "type": "tool",
+  "tool": "bash",
+  "state": {
+    "status": "completed",
+    "input": {
+      "command": "python3 run_tests.sh"
+    },
+    "output": "1 failed, 2 passed"
+  }
+}

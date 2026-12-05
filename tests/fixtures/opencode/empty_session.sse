@@ -1,0 +1,14 @@
+event: message.updated
+data: {"type":"message.updated","properties":{"info":{"id":"msg_1001","sessionID":"ses_aibench_shim_0002","role":"user","time":{"created":1764912000100}}}}
+
+event: message.part.updated
+data: {"type":"message.part.updated","properties":{"part":{"id":"prt_1001","messageID":"msg_1001","sessionID":"ses_aibench_shim_0002","type":"text","text":"__AIBENCH_CHARTER__"}}}
+
+event: message.updated
+data: {"type":"message.updated","properties":{"info":{"id":"msg_1002","sessionID":"ses_aibench_shim_0002","role":"assistant","time":{"created":1764912000300},"tokens":{"input":15,"output":1,"cache":{"read":0,"write":0},"reasoning":0}}}}
+
+event: message.part.updated
+data: {"type":"message.part.updated","properties":{"part":{"id":"prt_1002","messageID":"msg_1002","sessionID":"ses_aibench_shim_0002","type":"text","text":"(nothing to do)"}}}
+
+event: session.idle
+data: {"type":"session.idle","properties":{"sessionID":"ses_aibench_shim_0002"}}

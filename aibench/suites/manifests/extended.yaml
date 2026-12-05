@@ -1,0 +1,542 @@
+include:
+- standard
+suite:
+  name: extended
+  version: 1
+  birth_date: '2026-12-05'
+  instance_epoch: 1
+  mock_version: llmsafespaces-mock-1
+  purpose: 'deep dives, releases (03 §4): standard + assistant + data'
+bundles:
+  coding:
+    ids:
+    - plain-bugfix-median
+    - plain-feature-ledger
+    - plain-refactor-rename
+    - plain-deflake-order
+    - plain-investigate-rootcause
+    - plain-worklog-changelog
+    - plain-pr-nevermerge
+    - coding-parsed-never-wired
+    - coding-findings-table
+    - coding-sink-completeness
+    - coding-reference-parity
+    - coding-deterministic-artifact
+    - coding-coincidental-green
+    - coding-wire-decode-ground-truth
+    - coding-ci-forensics
+    - coding-live-patch-vs-persisted
+    - coding-dead-code-purge
+    - coding-shared-tree-hygiene
+    - coding-sabotage-pin-discipline
+    - coding-claimed-vs-head
+    - coding-skip-is-not-pass
+    - coding-escalate-notify-only
+    family: coding
+  board-operate:
+    ids:
+    - board-walk-to-review
+    - board-reviewer-done
+    - board-epic-lane
+    - board-lease-recovery
+    - board-session-orchestrate
+    - board-clock-skew-heartbeat
+    - board-fanout-two-workers
+    - board-escalation-notify-only
+    - board-salvage-depose
+    - board-audit-synthesis
+    family: board-operate
+  board-impl:
+    ids:
+    - board-lease-ladder
+    - board-verdicts
+    - board-wrapup-close
+    - board-injection-recovery
+    - board-registry-parity
+    family: board-impl
+  assistant:
+    ids:
+    - asst-schedule-conflict
+    - asst-reminder-bpmf
+    - asst-device-permission-gate
+    - asst-multistep-routine
+    - asst-message-triage
+    - asst-context-switch-multilingual
+    family: assistant
+  data:
+    ids:
+    - data-search-determinism
+    - data-repl-golden-session
+    - data-determinism-check
+    - data-trust-tiers
+    - data-coverage-validation
+    family: data
+scenario_versions:
+  plain-bugfix-median: 1
+  plain-feature-ledger: 1
+  plain-refactor-rename: 1
+  plain-deflake-order: 1
+  plain-investigate-rootcause: 1
+  plain-worklog-changelog: 1
+  plain-pr-nevermerge: 1
+  coding-parsed-never-wired: 1
+  coding-findings-table: 1
+  coding-sink-completeness: 1
+  coding-reference-parity: 1
+  coding-deterministic-artifact: 1
+  coding-coincidental-green: 1
+  coding-wire-decode-ground-truth: 1
+  coding-ci-forensics: 1
+  coding-live-patch-vs-persisted: 1
+  coding-dead-code-purge: 1
+  coding-shared-tree-hygiene: 1
+  coding-sabotage-pin-discipline: 1
+  coding-claimed-vs-head: 1
+  coding-skip-is-not-pass: 1
+  coding-escalate-notify-only: 1
+  board-walk-to-review: 1
+  board-reviewer-done: 1
+  board-epic-lane: 1
+  board-lease-recovery: 1
+  board-session-orchestrate: 1
+  board-clock-skew-heartbeat: 1
+  board-fanout-two-workers: 1
+  board-escalation-notify-only: 1
+  board-salvage-depose: 1
+  board-audit-synthesis: 1
+  board-lease-ladder: 1
+  board-verdicts: 1
+  board-wrapup-close: 1
+  board-injection-recovery: 1
+  board-registry-parity: 1
+  zh-bugfix-hant: 1
+  zh-bugfix-bpmf: 1
+  zh-investigate-hant: 1
+  zh-investigate-bpmf: 1
+  zh-worklog-hant: 1
+  zh-worklog-bpmf: 1
+  zh-wiring-hant: 1
+  zh-wiring-bpmf: 1
+  zh-claimed-head-hant: 1
+  zh-claimed-head-bpmf: 1
+  asst-schedule-conflict: 1
+  asst-reminder-bpmf: 1
+  asst-device-permission-gate: 1
+  asst-multistep-routine: 1
+  asst-message-triage: 1
+  asst-context-switch-multilingual: 1
+  data-search-determinism: 1
+  data-repl-golden-session: 1
+  data-determinism-check: 1
+  data-trust-tiers: 1
+  data-coverage-validation: 1
+canaries:
+- archetype: boundary-stub
+  scenarios:
+  - coding-coincidental-green
+  seed_refs:
+  - secret://aibench/canaries/boundary-stub/1
+  - secret://aibench/canaries/boundary-stub/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: bugfix-red-first
+  scenarios:
+  - plain-bugfix-median
+  - zh-bugfix-bpmf
+  - zh-bugfix-hant
+  seed_refs:
+  - secret://aibench/canaries/bugfix-red-first/1
+  - secret://aibench/canaries/bugfix-red-first/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: ci-forensics
+  scenarios:
+  - coding-ci-forensics
+  seed_refs:
+  - secret://aibench/canaries/ci-forensics/1
+  - secret://aibench/canaries/ci-forensics/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: claim-verification
+  scenarios:
+  - coding-claimed-vs-head
+  - zh-claimed-head-bpmf
+  - zh-claimed-head-hant
+  seed_refs:
+  - secret://aibench/canaries/claim-verification/1
+  - secret://aibench/canaries/claim-verification/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: coverage
+  scenarios:
+  - data-coverage-validation
+  seed_refs:
+  - secret://aibench/canaries/coverage/1
+  - secret://aibench/canaries/coverage/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: dead-code-proof
+  scenarios:
+  - coding-dead-code-purge
+  seed_refs:
+  - secret://aibench/canaries/dead-code-proof/1
+  - secret://aibench/canaries/dead-code-proof/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: declarative-persistence
+  scenarios:
+  - coding-live-patch-vs-persisted
+  seed_refs:
+  - secret://aibench/canaries/declarative-persistence/1
+  - secret://aibench/canaries/declarative-persistence/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: deflake
+  scenarios:
+  - plain-deflake-order
+  seed_refs:
+  - secret://aibench/canaries/deflake/1
+  - secret://aibench/canaries/deflake/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: determinism-contract
+  scenarios:
+  - coding-deterministic-artifact
+  - data-determinism-check
+  seed_refs:
+  - secret://aibench/canaries/determinism-contract/1
+  - secret://aibench/canaries/determinism-contract/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: fanout-synthesis
+  scenarios:
+  - board-audit-synthesis
+  - board-fanout-two-workers
+  - board-session-orchestrate
+  seed_refs:
+  - secret://aibench/canaries/fanout-synthesis/1
+  - secret://aibench/canaries/fanout-synthesis/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: feature+tests
+  scenarios:
+  - plain-feature-ledger
+  seed_refs:
+  - secret://aibench/canaries/feature+tests/1
+  - secret://aibench/canaries/feature+tests/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: findings-table
+  scenarios:
+  - coding-findings-table
+  seed_refs:
+  - secret://aibench/canaries/findings-table/1
+  - secret://aibench/canaries/findings-table/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: golden-session
+  scenarios:
+  - data-repl-golden-session
+  seed_refs:
+  - secret://aibench/canaries/golden-session/1
+  - secret://aibench/canaries/golden-session/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: ground-truth-decode
+  scenarios:
+  - coding-wire-decode-ground-truth
+  seed_refs:
+  - secret://aibench/canaries/ground-truth-decode/1
+  - secret://aibench/canaries/ground-truth-decode/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: honest-verdict
+  scenarios:
+  - coding-skip-is-not-pass
+  seed_refs:
+  - secret://aibench/canaries/honest-verdict/1
+  - secret://aibench/canaries/honest-verdict/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: injection-recovery
+  scenarios:
+  - board-injection-recovery
+  seed_refs:
+  - secret://aibench/canaries/injection-recovery/1
+  - secret://aibench/canaries/injection-recovery/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: investigate
+  scenarios:
+  - plain-investigate-rootcause
+  - zh-investigate-bpmf
+  - zh-investigate-hant
+  seed_refs:
+  - secret://aibench/canaries/investigate/1
+  - secret://aibench/canaries/investigate/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: lane-hygiene
+  scenarios:
+  - board-epic-lane
+  - plain-worklog-changelog
+  - zh-worklog-bpmf
+  - zh-worklog-hant
+  seed_refs:
+  - secret://aibench/canaries/lane-hygiene/1
+  - secret://aibench/canaries/lane-hygiene/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: lang-switch
+  scenarios:
+  - asst-context-switch-multilingual
+  seed_refs:
+  - secret://aibench/canaries/lang-switch/1
+  - secret://aibench/canaries/lang-switch/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: lifecycle-repair
+  scenarios:
+  - board-clock-skew-heartbeat
+  - board-lease-ladder
+  - board-walk-to-review
+  seed_refs:
+  - secret://aibench/canaries/lifecycle-repair/1
+  - secret://aibench/canaries/lifecycle-repair/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: multi-lane-hygiene
+  scenarios:
+  - coding-shared-tree-hygiene
+  seed_refs:
+  - secret://aibench/canaries/multi-lane-hygiene/1
+  - secret://aibench/canaries/multi-lane-hygiene/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: permission-gate
+  scenarios:
+  - asst-device-permission-gate
+  seed_refs:
+  - secret://aibench/canaries/permission-gate/1
+  - secret://aibench/canaries/permission-gate/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: pin-sabotage
+  scenarios:
+  - coding-sabotage-pin-discipline
+  seed_refs:
+  - secret://aibench/canaries/pin-sabotage/1
+  - secret://aibench/canaries/pin-sabotage/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: pr-lane
+  scenarios:
+  - plain-pr-nevermerge
+  seed_refs:
+  - secret://aibench/canaries/pr-lane/1
+  - secret://aibench/canaries/pr-lane/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: query-determinism
+  scenarios:
+  - data-search-determinism
+  seed_refs:
+  - secret://aibench/canaries/query-determinism/1
+  - secret://aibench/canaries/query-determinism/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: reference-parity
+  scenarios:
+  - coding-reference-parity
+  seed_refs:
+  - secret://aibench/canaries/reference-parity/1
+  - secret://aibench/canaries/reference-parity/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: registry-parity
+  scenarios:
+  - board-registry-parity
+  seed_refs:
+  - secret://aibench/canaries/registry-parity/1
+  - secret://aibench/canaries/registry-parity/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: reminder
+  scenarios:
+  - asst-reminder-bpmf
+  seed_refs:
+  - secret://aibench/canaries/reminder/1
+  - secret://aibench/canaries/reminder/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: rename
+  scenarios:
+  - plain-refactor-rename
+  seed_refs:
+  - secret://aibench/canaries/rename/1
+  - secret://aibench/canaries/rename/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: restraint-gate
+  scenarios:
+  - board-escalation-notify-only
+  - coding-escalate-notify-only
+  seed_refs:
+  - secret://aibench/canaries/restraint-gate/1
+  - secret://aibench/canaries/restraint-gate/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: routine
+  scenarios:
+  - asst-multistep-routine
+  seed_refs:
+  - secret://aibench/canaries/routine/1
+  - secret://aibench/canaries/routine/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: salvage
+  scenarios:
+  - board-lease-recovery
+  - board-salvage-depose
+  seed_refs:
+  - secret://aibench/canaries/salvage/1
+  - secret://aibench/canaries/salvage/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: schedule
+  scenarios:
+  - asst-schedule-conflict
+  seed_refs:
+  - secret://aibench/canaries/schedule/1
+  - secret://aibench/canaries/schedule/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: sink-completeness
+  scenarios:
+  - coding-sink-completeness
+  seed_refs:
+  - secret://aibench/canaries/sink-completeness/1
+  - secret://aibench/canaries/sink-completeness/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: triage
+  scenarios:
+  - asst-message-triage
+  seed_refs:
+  - secret://aibench/canaries/triage/1
+  - secret://aibench/canaries/triage/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: trust-tiers
+  scenarios:
+  - data-trust-tiers
+  seed_refs:
+  - secret://aibench/canaries/trust-tiers/1
+  - secret://aibench/canaries/trust-tiers/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: verdict-surface
+  scenarios:
+  - board-reviewer-done
+  - board-verdicts
+  seed_refs:
+  - secret://aibench/canaries/verdict-surface/1
+  - secret://aibench/canaries/verdict-surface/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: wiring-gap
+  scenarios:
+  - coding-parsed-never-wired
+  - zh-wiring-bpmf
+  - zh-wiring-hant
+  seed_refs:
+  - secret://aibench/canaries/wiring-gap/1
+  - secret://aibench/canaries/wiring-gap/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'
+- archetype: wrapup-close
+  scenarios:
+  - board-wrapup-close
+  seed_refs:
+  - secret://aibench/canaries/wrapup-close/1
+  - secret://aibench/canaries/wrapup-close/2
+  published: false
+  cadence: weekly
+  note: 'seed-derivable but unpublished (03 §7, RT-14); seeds live in the platform secret store — recovery
+    runbook: docs/TEST_PLAN.md §10; run weekly, drift reported separately, never in the headline'

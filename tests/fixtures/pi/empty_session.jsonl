@@ -1,0 +1,11 @@
+{"type":"session","version":3,"id":"sess-aibench-shim-0002","timestamp":1764912000000,"cwd":"/attempt/world"}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"user","content":"","timestamp":1764912000000}}
+{"type":"message_end","message":{"role":"user","content":"","timestamp":1764912000000}}
+{"type":"message_start","message":{"role":"assistant","content":[],"stopReason":"pending","timestamp":1764912000100}}
+{"type":"message_update","usage":{"input":1,"output":8,"cacheRead":0,"cacheWrite":0,"totalTokens":9},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"No task provided; nothing to do."}}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"No task provided; nothing to do."}],"stopReason":"stop","usage":{"input":1,"output":8,"cacheRead":0,"cacheWrite":0,"totalTokens":9},"timestamp":1764912000200}}
+{"type":"turn_end","message":{"role":"assistant","content":[{"type":"text","text":"No task provided; nothing to do."}],"stopReason":"stop","usage":{"input":1,"output":8,"cacheRead":0,"cacheWrite":0,"totalTokens":9},"timestamp":1764912000200},"toolResults":[]}
+{"type":"agent_end","messages":[],"willRetry":false}
+{"type":"agent_settled","aborted":false}

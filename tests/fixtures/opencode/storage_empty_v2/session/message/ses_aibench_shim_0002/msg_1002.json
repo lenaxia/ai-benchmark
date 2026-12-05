@@ -1,0 +1,17 @@
+{
+  "id": "msg_1002",
+  "sessionID": "ses_aibench_shim_0002",
+  "role": "assistant",
+  "time": {
+    "created": 1764912000300
+  },
+  "tokens": {
+    "input": 15,
+    "output": 1,
+    "cache": {
+      "read": 0,
+      "write": 0
+    },
+    "reasoning": 0
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "msg_0001",
+  "sessionID": "ses_aibench_shim_0001",
+  "role": "user",
+  "time": {
+    "created": 1764912000100
+  },
+  "parts": [
+    {
+      "id": "prt_0001",
+      "messageID": "msg_0001",
+      "sessionID": "ses_aibench_shim_0001",
+      "type": "text",
+      "text": "__AIBENCH_CHARTER__"
+    }
+  ]
+}

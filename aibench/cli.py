@@ -13,8 +13,11 @@ dropped, INV-1), and transcripts/trace-events/world-final are scrubbed
 two-tier per R34. ``report`` rebuilds report.md from existing results dirs
 and refuses to mix ``schema_version``/suite versions (R24, INV-2).
 
-``validate`` is config/schema sanity only for now; the toolchain-pin
-checks (R31) land with the offline-cache worlds work.
+``validate`` is config/schema sanity (scenario weight policy, R12)
+plus the P9 gates: suite-manifest validation (§4 arithmetic, versions,
+control band, canaries, INV-12 data-pin hashes) and scenario selection
+fenced by a referenced suite. The toolchain-pin checks (R31) land with
+the offline-cache worlds work.
 
 Fully offline operation is supported via the registered ``scripted``
 provider type (:class:`aibench.testing.ScriptedProvider`) — the same path
@@ -55,10 +58,26 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--json", action="store_true", help="print the scenario rows as JSON")
 
     val = sub.add_parser("validate", help="config/schema sanity checks for a run config")
-    val.add_argument("config", help="path to run config YAML")
+    val.add_argument("config", nargs="?", help="path to run config YAML")
+    val.add_argument(
+        "--suite",
+        help="validate a suite manifest (packaged name core|standard|extended|ops, or a path) "
+        "instead of / in addition to a run config",
+    )
+    val.add_argument(
+        "--strict-registry",
+        action="store_true",
+        help="treat suite ids missing from the registry as errors",
+    )
 
     run = sub.add_parser("run", help="run a benchmark suite from a config file")
     run.add_argument("config", help="path to run config YAML")
+    run.add_argument(
+        "--suite",
+        help="run a pinned suite manifest (packaged name core|standard|extended|ops, or a path); "
+        "overrides the config's suite field",
+    )
+    run.add_argument("--hw-class", help="INV-2a hw_class label for this run's rows (e.g. gpu-cuda, cpu)")
     run.add_argument(
         "--only",
         choices=["perf", "agentic", "all"],
@@ -131,17 +150,62 @@ def _cmd_scenarios(args: argparse.Namespace) -> int:
 # ------------------------------------------------------------------ validate
 
 
+def _suite_errors(suite_ref: str, *, strict_registry: bool = False) -> list[str]:
+    """Load + validate one suite manifest (P9): §4 arithmetic, versions,
+    control band, canaries, data pins."""
+    from aibench.lang.pins import verify_pins
+    from aibench.suites.manifest import SuiteManifestError, load_suite, validate_suite
+
+    errors: list[str] = []
+    try:
+        manifest = load_suite(suite_ref)
+    except SuiteManifestError as e:
+        return [f"suite {suite_ref}: {e}"]
+    errors.extend(f"suite {manifest.name}: {e}" for e in validate_suite(manifest, strict_registry=strict_registry))
+    for name, ok in verify_pins():
+        if not ok:
+            errors.append(f"data pin {name}: shipped bytes fail the recorded hash (INV-12)")
+    return errors
+
+
 def _cmd_validate(args: argparse.Namespace) -> int:
-    """Config/schema sanity per R27. The toolchain-pin checks (R31) come
-    later with the hash-pinned offline caches; this validates the shape and
-    internal consistency of a run config and its scenario selection."""
-    from aibench.config import RunConfig
-    from aibench.scenarios import ALL_SCENARIOS, get_scenario
+    """Config/schema sanity per R27, extended (P9): suite-manifest
+    validation (composition/versions/control band/canaries), weights-policy
+    checks (R12/RT2-F2, from t1), and data-pin hash checks (INV-12)."""
+    if not getattr(args, "suite", None) and not args.config:
+        print("error: give a config path and/or --suite NAME", file=sys.stderr)
+        return 1
+
+    exit_code = 0
+    if args.suite:
+        suite_errs = _suite_errors(args.suite, strict_registry=args.strict_registry)
+        if suite_errs:
+            print(f"INVALID: suite {args.suite}", file=sys.stderr)
+            for err in suite_errs:
+                print(f"  - {err}", file=sys.stderr)
+            exit_code = 1
+        else:
+            from aibench.suites.manifest import load_suite
+
+            m = load_suite(args.suite)
+            print(f"OK: suite {m.name} v{m.version} (epoch {m.instance_epoch}, rows {m.total_rows()})")
+            print(f"  sections: {', '.join(f'{b}={len(ids)}' for b, ids in m.bundle_ids.items())}")
+            if m.multilingual_axis_ids:
+                print(f"  multilingual axis: {len(m.multilingual_axis_ids)} rows")
+            print(f"  control band: {sorted(m.frozen_seeds)} frozen slots (>= {m.control_band_min_share:.0%})")
+            print(f"  canaries: {len(m.canaries)} archetypes x 2 unpublished seed refs (weekly drift watch)")
+            if m.unported:
+                print(f"  note: {len(m.unported)} declared ids not yet in the registry (declared-forward pins)")
+
+    if not args.config:
+        return exit_code
 
     path = Path(args.config)
     if not path.is_file():
         print(f"INVALID: config not found: {path}", file=sys.stderr)
         return 1
+    from aibench.config import RunConfig
+
     try:
         cfg = RunConfig.from_yaml(str(path))
     except Exception as e:  # noqa: BLE001 — any parse/validation failure is a verdict
@@ -149,10 +213,32 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         return 1
 
     errors: list[str] = []
+    from aibench.lang.pins import verify_pins
+    from aibench.scenarios import ALL_SCENARIOS, get_scenario
+
     if not cfg.provider.base_url:
         errors.append("provider.base_url must not be empty")
     if not cfg.provider.model:
         errors.append("provider.model must not be empty")
+
+    # P9: a config-referenced suite validates + fences scenario selection;
+    # data pins are checked on every validate run (INV-12)
+    if cfg.suite:
+        errors.extend(_suite_errors(cfg.suite))
+        from aibench.suites.manifest import SuiteManifestError, load_suite
+
+        try:
+            suite_manifest = load_suite(cfg.suite)
+            suite_ids = set(suite_manifest.suite_ids())
+            cfg_names = cfg.agentic.scenarios or ["all"]
+            outside = sorted(name for name in cfg_names if name != "all" and name not in suite_ids)
+            if outside:
+                errors.append(f"agentic.scenarios outside suite {cfg.suite}: {outside}")
+        except SuiteManifestError:
+            pass  # already reported via _suite_errors
+    for name, ok in verify_pins():
+        if not ok:
+            errors.append(f"data pin {name}: shipped bytes fail the recorded hash (INV-12)")
 
     names = cfg.agentic.scenarios or ["all"]
     if "all" in names and len(names) > 1:
@@ -260,12 +346,15 @@ def _agentic_row(
     finished_at: str,
     trace_hash: str,
 ) -> dict[str, Any]:
+    from aibench.suites.bundles import family_of
+
     metrics = result.metrics or {}
     row: dict[str, Any] = result.to_dict()
     row.update(
         {
             "scenario_version": scenario.version,
-            "language": "en",
+            "language": getattr(scenario, "language", "en"),
+            "family": family_of(scenario.name),
             "harness": HARNESS_NAME,
             "attempt": attempt,
             # no per-request sampling seed is sent (server-default); the
@@ -291,15 +380,26 @@ def _agentic_row(
     return row
 
 
-async def _run_agentic(cfg: Any, provider: Any, writer: Any, selected: list[Any]) -> list[dict[str, Any]]:
+async def _run_agentic(
+    cfg: Any,
+    provider: Any,
+    writer: Any,
+    selected: list[Any],
+    suite_manifest: Any = None,
+) -> list[dict[str, Any]]:
     from aibench.results.writer import trace_events_hash
     from aibench.scenarios.runner import execute_scenario
 
     rows: list[dict[str, Any]] = []
     counter = 0
+    seed_policy = getattr(cfg.agentic, "seed_policy", "run")
     for scenario in selected:
         for rep in range(cfg.agentic.repeats):
-            instance_seed = cfg.agentic.seed + rep
+            if seed_policy == "suite" and suite_manifest is not None:
+                frozen = suite_manifest.frozen_seed(scenario.name, rep)
+                instance_seed = frozen if frozen is not None else cfg.agentic.seed + rep
+            else:
+                instance_seed = cfg.agentic.seed + rep
             retries = 0
             while True:
                 counter += 1
@@ -357,6 +457,7 @@ async def _cmd_run(args: argparse.Namespace) -> int:
     from aibench.bench.runner import run_perf_suite
     from aibench.config import RunConfig
     from aibench.hardware.detect import detect_hardware
+    from aibench.lang.pins import data_pins
     from aibench.providers.base import create_provider
     from aibench.results.report import build_report
     from aibench.results.secrets import SecretRegistry
@@ -375,6 +476,10 @@ async def _cmd_run(args: argparse.Namespace) -> int:
         cfg.agentic.scenarios = args.scenario
     if args.repeat is not None:
         cfg.agentic.repeats = args.repeat
+    if args.suite:
+        cfg.suite = args.suite
+    if getattr(args, "hw_class", None):
+        cfg.hw_class = args.hw_class
     # --only is an explicit override; without it the config's enabled flags win
     if args.only == "perf":
         cfg.agentic.enabled = False
@@ -395,6 +500,32 @@ async def _cmd_run(args: argparse.Namespace) -> int:
         print("error: no scenarios selected", file=sys.stderr)
         return 1
 
+    # P9: suite-manifest resolution — a pinned suite fences selection and
+    # stamps the run manifest with the suite's version/epoch/mock pins.
+    suite_manifest = None
+    if cfg.suite:
+        from aibench.suites.manifest import SuiteManifestError, assert_valid, load_suite
+
+        try:
+            suite_manifest = load_suite(cfg.suite)
+            assert_valid(suite_manifest)
+        except SuiteManifestError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        suite_ids = set(suite_manifest.suite_ids())
+        if cfg.agentic.scenarios == ["all"]:
+            from aibench.scenarios import SCENARIOS
+
+            selected = [s for s in selected if s.name in suite_ids and s.name in SCENARIOS]
+        else:
+            outside = sorted(s.name for s in selected if s.name not in suite_ids)
+            if outside:
+                print(f"error: selected scenarios outside suite {cfg.suite}: {outside}", file=sys.stderr)
+                return 1
+        if cfg.agentic.enabled and not selected:
+            print(f"error: suite {suite_manifest.name}: no selected scenarios are ported yet", file=sys.stderr)
+            return 1
+    
     print(f"aibench run: {cfg.run_name}")
     started_at = datetime.now(UTC).isoformat()
     hardware_dict: dict[str, Any] = {
@@ -411,16 +542,33 @@ async def _cmd_run(args: argparse.Namespace) -> int:
         print(f"hardware: {snap.short()}")
 
     sampling = {"temperature": 0.0, "top_p": 1.0, "seed": None, "mode": "pinned"}
-    manifest = build_manifest(
-        run_name=cfg.run_name,
-        config_echo=cfg.to_public_dict(),
-        code_hash=current_code_hash(),
-        suite={
+    if suite_manifest is not None:
+        suite_block = {
+            "name": suite_manifest.name,
+            "version": suite_manifest.version,
+            "birth_date": suite_manifest.birth_date,
+            "scenario_versions": {
+                s.name: suite_manifest.scenario_versions.get(s.name, s.version) for s in selected
+            },
+            "instance_epoch": suite_manifest.instance_epoch,
+            "mock_version": suite_manifest.mock_version,
+        }
+        pins = [dict(p) for p in suite_manifest.data_pins]
+    else:
+        suite_block = {
             "name": "ad-hoc",
             "version": None,
             "birth_date": None,
             "scenario_versions": {s.name: s.version for s in selected},
-        },
+            "instance_epoch": None,
+            "mock_version": None,
+        }
+        pins = None
+    manifest = build_manifest(
+        run_name=cfg.run_name,
+        config_echo=cfg.to_public_dict(),
+        code_hash=current_code_hash(),
+        suite=suite_block,
         model={
             "org": None,
             "name": cfg.provider.model,
@@ -429,25 +577,25 @@ async def _cmd_run(args: argparse.Namespace) -> int:
             "tokenizer": None,
         },
         engine={
-            "name": None,
-            "version": None,
-            "quant": None,
-            "kv_dtype": None,
-            "tp": None,
-            "pp": None,
-            "served_context": None,
+            "name": cfg.engine.name,
+            "version": cfg.engine.version,
+            "quant": cfg.engine.quant,
+            "kv_dtype": cfg.engine.kv_dtype,
+            "tp": cfg.engine.tp,
+            "pp": cfg.engine.pp,
+            "served_context": cfg.engine.served_context,
             "speculative": None,
             "attestation": {"class": None, "date": None},
         },
         endpoint={
             "base_url": cfg.provider.base_url,
-            "class": None,
+            "class": cfg.endpoint_class,
             "relay": None,
             "health_at_start": None,
             "health_at_end": None,
         },
         sampling=sampling,
-        hardware=hardware_dict,
+        hardware={**hardware_dict, "hw_class": cfg.hw_class},
         harness={
             "name": HARNESS_NAME,
             "adapter_version": HARNESS_ADAPTER_VERSION,
@@ -456,6 +604,11 @@ async def _cmd_run(args: argparse.Namespace) -> int:
             "notes": "inproc agent loop (ported prototype loop)",
         },
         started_at=started_at,
+        # INV-12/R18: the vendored grader references ride every manifest
+        # (CC-CEDICT-derived readings + OpenCC round-trip subset, sha256-pinned).
+        # A pinned suite's manifest pins are authoritative; ad-hoc runs use
+        # the in-package pin set.
+        data_pins=pins if pins is not None else data_pins(),
     )
 
     # R29: the config's expanded api_key plus the usual env keys are real
@@ -489,7 +642,7 @@ async def _cmd_run(args: argparse.Namespace) -> int:
             perf_rows = await run_perf_suite(cfg, provider, writer)
         if cfg.agentic.enabled:
             print("== agentic ==")
-            agentic_rows = await _run_agentic(cfg, provider, writer, selected)
+            agentic_rows = await _run_agentic(cfg, provider, writer, selected, suite_manifest)
     finally:
         await provider.close()
 

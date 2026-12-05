@@ -46,6 +46,8 @@ def make_manifest(**overrides):
             "version": 3,
             "birth_date": "2026-12-04",
             "scenario_versions": {"coding-parsed-never-wired": 2},
+            "instance_epoch": 2,
+            "mock_version": "llmsafespaces-mock-1",
         },
         model={
             "org": None,
@@ -75,6 +77,7 @@ def make_manifest(**overrides):
         sampling={"temperature": None, "top_p": None, "seed": None, "mode": "server-default"},
         hardware={
             "source": "auto",
+            "hw_class": "gpu-cuda",
             "gpus": [{"uuid": "GPU-1", "name": "RTX 4090 48GB"}],
             "cpu": {"model": "EPYC 7315"},
             "ram_gb": 128,

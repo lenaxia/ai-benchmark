@@ -43,6 +43,8 @@ from typing import Any
 
 from aibench.metrics import percentile
 from aibench.results.secrets import SecretRegistry, scrub_transcript
+from aibench.scoring.frontier import ComparisonKey
+from aibench.suites.bundles import family_of
 
 SCHEMA_VERSION = 1
 
@@ -77,6 +79,8 @@ PERF_TYPED_FIELDS: dict[str, tuple[type, ...]] = {
 PERF_AGGREGATE_FIELDS: tuple[str, ...] = (
     "decode_tps",
     "decode_tps_gross",
+    "decode_chars_per_s",
+    "decode_chars_per_s_gross",
     "prefill_tps",
     "ttft_ms",
     "total_ms",
@@ -226,6 +230,55 @@ def manifest_provenance_gaps(manifest: dict[str, Any]) -> list[str]:
     return gaps
 
 
+def comparison_key_skeleton(manifest: dict[str, Any]) -> dict[str, int | str] | None:
+    """The run-level members of the INV-2a comparison tuple, from the manifest.
+
+    Returns ``None`` when any run-level member is missing or null — the key
+    is NEVER fabricated from scattered provenance (INV-2a); the writer owns
+    the tuple and refuses incomplete ones. Per-row members
+    (``scenario_version``, ``language``) are joined at row time.
+    """
+    suite = manifest.get("suite") or {}
+    engine = manifest.get("engine") or {}
+    endpoint = manifest.get("endpoint") or {}
+    sampling = manifest.get("sampling") or {}
+    hardware = manifest.get("hardware") or {}
+    harness = manifest.get("harness") or {}
+    members: dict[str, tuple[Any, type]] = {
+        "suite_version": (suite.get("version"), int),
+        "instance_epoch": (suite.get("instance_epoch"), int),
+        "harness_name": (harness.get("name"), str),
+        "harness_adapter_version": (harness.get("adapter_version"), int),
+        "harness_version": (harness.get("version"), str),
+        "sampling_mode": (sampling.get("mode"), str),
+        "engine_quant": (engine.get("quant"), str),
+        "engine_kv_dtype": (engine.get("kv_dtype"), str),
+        "engine_tp": (engine.get("tp"), int),
+        "engine_pp": (engine.get("pp"), int),
+        "engine_version": (engine.get("version"), str),
+        "served_context": (engine.get("served_context"), int),
+        "endpoint_class": (endpoint.get("class"), str),
+        "hw_class": (hardware.get("hw_class"), str),
+        # "none" = no mock in play (owned default; board-family comparisons
+        # without a pinned suite mock_version are refused at the frontier
+        # anyway by their scenario_set grouping)
+        "mock_version": (suite.get("mock_version") or "none", str),
+    }
+    skeleton: dict[str, int | str] = {}
+    for name, (value, typ) in members.items():
+        bad = value is None or isinstance(value, bool) or not isinstance(value, typ)
+        if bad or (isinstance(value, str) and not value):
+            return None
+        skeleton[name] = value
+    return skeleton
+
+
+def _bundle_label(manifest: dict[str, Any], run_name: str) -> str:
+    """The frontier competitor label for a run: its model (RT2-F2)."""
+    model = manifest.get("model") or {}
+    return str(model.get("name") or run_name)
+
+
 def build_manifest(
     *,
     run_name: str,
@@ -257,6 +310,8 @@ def build_manifest(
             "version": suite.get("version"),
             "birth_date": suite.get("birth_date"),
             "scenario_versions": suite.get("scenario_versions") or {},
+            "instance_epoch": suite.get("instance_epoch"),
+            "mock_version": suite.get("mock_version"),
         },
         "model": {
             "org": model.get("org"),
@@ -294,6 +349,7 @@ def build_manifest(
         },
         "hardware": {
             "source": hardware.get("source"),
+            "hw_class": hardware.get("hw_class"),
             "gpus": hardware.get("gpus") or [],
             "cpu": hardware.get("cpu"),
             "ram_gb": hardware.get("ram_gb"),
@@ -375,6 +431,13 @@ class ResultsWriter:
         # per-attempt scrub accounting for the per-attempt scrub report (R34)
         self._grading_hits: dict[str, int] = {}
         self._grading_artifacts: dict[str, list[str]] = {}
+        # INV-2a: the writer/joiner owns the comparison tuple — read once
+        # from the manifest, stamped per row (never reconstructed per report)
+        self.comparison_skeleton = comparison_key_skeleton(manifest)
+        suite = manifest.get("suite") or {}
+        self.scenario_set = str(suite.get("name") or "ad-hoc")
+        self.instance_epoch = suite.get("instance_epoch")
+        self.bundle = _bundle_label(manifest, run_name)
         self._write_manifest()
 
     # -- manifest ---------------------------------------------------------
@@ -402,6 +465,43 @@ class ResultsWriter:
 
     # -- rows ---------------------------------------------------------------
 
+    def _stamp_join_fields(self, out: dict[str, Any], flags: list[str]) -> None:
+        """Stamp the join fields cells/frontiers partition by (INV-2a).
+
+        ``comparison_key`` is the writer-owned enumerated tuple: caller-
+        supplied keys are validated as-is; otherwise the run-level skeleton
+        from the manifest combines with the row's ``scenario_version`` +
+        ``language``. Incomplete provenance flags the row — it persists and
+        renders in per-scenario tables but never joins a cell (INV-2a:
+        never reconstructed, never fabricated).
+        """
+        if not out.get("bundle"):
+            out["bundle"] = self.bundle
+        if not out.get("scenario_set"):
+            out["scenario_set"] = self.scenario_set
+        if out.get("instance_epoch") is None:
+            out["instance_epoch"] = self.instance_epoch
+        if not out.get("family"):
+            out["family"] = family_of(str(out.get("scenario") or ""))
+        if isinstance(out.get("comparison_key"), dict):
+            try:
+                ComparisonKey.from_row(out)
+            except ValueError as e:
+                flags.append(f"bad:comparison_key ({e})")
+            return
+        scenario_version = out.get("scenario_version")
+        language = out.get("language")
+        if (
+            self.comparison_skeleton is None
+            or not isinstance(scenario_version, int)
+            or isinstance(scenario_version, bool)
+            or not isinstance(language, str)
+            or not language
+        ):
+            flags.append("missing:comparison_key")
+            return
+        out["comparison_key"] = {**self.comparison_skeleton, "scenario_version": scenario_version, "language": language}
+
     def _flag_missing(self, row: dict[str, Any]) -> list[str]:
         flags: list[str] = []
         for field in AGENTIC_IDENTITY_FIELDS:
@@ -420,6 +520,7 @@ class ResultsWriter:
         out["run_id"] = self.run_id
         flags = [str(f) for f in (out.get("non_comparable") or [])]
         if kind == "agentic":
+            self._stamp_join_fields(out, flags)
             flags.extend(self._flag_missing(out))
             checks = out.get("checks")
             checks_ok = isinstance(checks, list) and bool(checks) and all(_check_ok(c) for c in checks)

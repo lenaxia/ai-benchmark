@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -90,11 +90,32 @@ class AgenticCfg(BaseModel):
     # seed + i; the default is the born-red CI walkthrough seed so scripted
     # runs replay exactly what CI verifies
     seed: int = DEFAULT_SEED
+    # instance-seed policy: "run" = seed + rep for every instance; "suite" =
+    # the suite manifest's frozen control-band slots fill reps first
+    # (INV-13a) and later reps fall back to seed + rep
+    seed_policy: Literal["run", "suite"] = "run"
     # rerun attempts for scenarios killed by provider/infra errors
     # (stop_reason == "error"); behavioral FAILs are never retried
     retry_errors: int = 1
     retry_delay_s: float = 60.0
     subtask: SubtaskCfg = Field(default_factory=SubtaskCfg)
+
+
+class EngineCfg(BaseModel):
+    """Declared engine/serving provenance (design §2; INV-2a key members).
+
+    Nulls stay null — recorded as provenance gaps; a run whose INV-2a key
+    cannot be completed from declared provenance renders per-scenario
+    tables but never joins frontier cells.
+    """
+
+    name: str | None = None
+    version: str | None = None
+    quant: str | None = None
+    kv_dtype: str | None = None
+    tp: int | None = None
+    pp: int | None = None
+    served_context: int | None = None
 
 
 class RunConfig(BaseModel):
@@ -105,6 +126,14 @@ class RunConfig(BaseModel):
     perf: PerfCfg = Field(default_factory=PerfCfg)
     agentic: AgenticCfg = Field(default_factory=AgenticCfg)
     output_dir: str = "results"
+    # suite manifest (P9): packaged name (core|standard|extended|ops) or a
+    # path to a suite manifest YAML; pins composition + instance_epoch
+    suite: str | None = None
+    # INV-2a hw_class member: the hardware class this run's rows partition by
+    hw_class: str | None = None
+    # INV-2a endpoint_class member: the attested endpoint class label
+    endpoint_class: str | None = None
+    engine: EngineCfg = Field(default_factory=EngineCfg)
 
     @classmethod
     def from_yaml(cls, path: str) -> RunConfig:
